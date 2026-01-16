@@ -15,8 +15,8 @@ public struct ContentView: View {
     public var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Search mode picker
-                searchModePicker
+                // Search description
+                searchDescription
 
                 // Search input area
                 searchInputArea
@@ -48,20 +48,16 @@ public struct ContentView: View {
 
     // MARK: - Subviews
 
-    private var searchModePicker: some View {
-        Picker("Search Mode", selection: $viewModel.searchMode) {
-            ForEach(SearchMode.allCases) { mode in
-                Label(mode.rawValue, systemImage: mode.icon)
-                    .tag(mode)
-            }
-        }
-        .pickerStyle(.segmented)
-        .padding()
+    private var searchDescription: some View {
+        Text("Find a quote by paraphrasing or providing a theme")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding()
     }
 
     private var searchInputArea: some View {
         VStack(spacing: 12) {
-            TextField(viewModel.searchMode.placeholder, text: $viewModel.searchText, axis: .vertical)
+            TextField("Enter your search...", text: $viewModel.searchText, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(3...6)
                 .submitLabel(.search)
@@ -126,22 +122,30 @@ struct SearchResultRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // Main text content
-            Text(result.text)
-                .font(.body)
-                .lineLimit(isExpanded ? nil : 4)
+            // Main text content (tappable to expand/collapse)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(result.text)
+                    .font(.body)
+                    .lineLimit(isExpanded ? nil : 4)
 
-            // Metadata
-            HStack {
-                Label(result.author.displayName, systemImage: "person")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                // Metadata
+                HStack {
+                    Label(result.author.displayName, systemImage: "person")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
-                Spacer()
+                    Spacer()
 
-                Text(String(format: "%.1f%%", result.score * 100))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    Text(String(format: "%.1f%%", result.score * 100))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation {
+                    isExpanded.toggle()
+                }
             }
 
             // Source info
@@ -155,22 +159,22 @@ struct SearchResultRow: View {
                     .foregroundStyle(.tertiary)
 
                 Spacer()
+            }
 
-                if let url = result.libraryURL {
-                    Link(destination: url) {
-                        Label("Read Online", systemImage: "safari")
-                            .font(.caption2)
-                    }
+            // Read Online button - prominent and easy to tap
+            if let url = result.libraryURL {
+                Link(destination: url) {
+                    Label("Read Online", systemImage: "safari")
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.accentColor.opacity(0.1))
+                        .foregroundStyle(Color.accentColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
             }
         }
         .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation {
-                isExpanded.toggle()
-            }
-        }
     }
 }
 
