@@ -78,7 +78,11 @@ def main():
                 'source_file': para['source_file'],
                 'paragraph_id': para['paragraph_id'],
                 'author': para['author'],
-                'embedding': float_array_to_base64(embedding)
+                'embedding': float_array_to_base64(embedding),
+                # New fields for paragraph deep linking
+                'work_path': para.get('work_path'),
+                'anchor_id': para.get('anchor_id'),
+                'work_title': para.get('work_title'),
             })
 
     # Save output

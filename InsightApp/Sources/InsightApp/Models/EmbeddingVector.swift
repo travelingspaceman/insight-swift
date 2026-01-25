@@ -22,13 +22,35 @@ public final class EmbeddingVector {
     /// Author category raw value for filtering
     public var authorRaw: String
 
+    /// Path relative to /library/ for URL construction (e.g., "authoritative-texts/bahaullah/gems-divine-mysteries")
+    public var workPath: String?
+
+    /// Anchor ID for paragraph deep linking (e.g., "169763327")
+    public var anchorId: String?
+
+    /// Human-readable work title
+    public var workTitle: String?
+
+    /// Computed URL to the specific paragraph on bahai.org
+    public var libraryURL: URL? {
+        guard let workPath = workPath else { return nil }
+        var urlString = "https://www.bahai.org/library/\(workPath)"
+        if let anchorId = anchorId {
+            urlString += "#\(anchorId)"
+        }
+        return URL(string: urlString)
+    }
+
     public init(
         documentId: String,
         embedding: [Float],
         text: String,
         sourceFile: String,
         paragraphId: Int,
-        author: Author
+        author: Author,
+        workPath: String? = nil,
+        anchorId: String? = nil,
+        workTitle: String? = nil
     ) {
         self.documentId = documentId
         self.embeddingData = embedding.withUnsafeBufferPointer { Data(buffer: $0) }
@@ -36,6 +58,9 @@ public final class EmbeddingVector {
         self.sourceFile = sourceFile
         self.paragraphId = paragraphId
         self.authorRaw = author.rawValue
+        self.workPath = workPath
+        self.anchorId = anchorId
+        self.workTitle = workTitle
     }
 
     /// Get the embedding as a Float array

@@ -153,6 +153,11 @@ private struct ImportedParagraph: Codable {
     let author: String
     let embedding: String  // Base64-encoded Float array
 
+    // New fields for paragraph deep linking (optional for backward compatibility)
+    let workPath: String?
+    let anchorId: String?
+    let workTitle: String?
+
     enum CodingKeys: String, CodingKey {
         case documentId = "document_id"
         case text
@@ -160,6 +165,9 @@ private struct ImportedParagraph: Codable {
         case paragraphId = "paragraph_id"
         case author
         case embedding
+        case workPath = "work_path"
+        case anchorId = "anchor_id"
+        case workTitle = "work_title"
     }
 }
 
@@ -216,7 +224,10 @@ extension VectorStore {
                     text: paragraph.text,
                     sourceFile: paragraph.sourceFile,
                     paragraphId: paragraph.paragraphId,
-                    author: author
+                    author: author,
+                    workPath: paragraph.workPath,
+                    anchorId: paragraph.anchorId,
+                    workTitle: paragraph.workTitle
                 )
                 vectors.append(vector)
             }
