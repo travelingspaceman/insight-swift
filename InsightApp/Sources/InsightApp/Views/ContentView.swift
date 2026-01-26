@@ -1,5 +1,23 @@
 import SwiftUI
 
+#if os(iOS)
+import SafariServices
+
+/// A SwiftUI wrapper for SFSafariViewController (iOS only)
+///
+/// Using SFSafariViewController instead of Link ensures each URL opens
+/// in a fresh browser view, properly navigating to anchor fragments.
+struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
+}
+#endif
+
 /// Main content view for the Insight app
 public struct ContentView: View {
     @State private var viewModel: SearchViewModel
@@ -119,6 +137,11 @@ struct SearchResultRow: View {
     let result: ParagraphResult
 
     @State private var isExpanded = false
+    #if os(iOS)
+    @State private var showSafari = false
+    #else
+    @Environment(\.openURL) private var openURL
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -161,9 +184,12 @@ struct SearchResultRow: View {
                 Spacer()
             }
 
-            // Read Online button - prominent and easy to tap
+            // Read Online button - uses SFSafariViewController on iOS for proper anchor navigation
             if let url = result.libraryURL {
-                Link(destination: url) {
+                #if os(iOS)
+                Button {
+                    showSafari = true
+                } label: {
                     Label("Read Online", systemImage: "safari")
                         .font(.subheadline)
                         .padding(.horizontal, 12)
@@ -172,6 +198,23 @@ struct SearchResultRow: View {
                         .foregroundStyle(Color.accentColor)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
+                .sheet(isPresented: $showSafari) {
+                    SafariView(url: url)
+                        .ignoresSafeArea()
+                }
+                #else
+                Button {
+                    openURL(url)
+                } label: {
+                    Label("Read Online", systemImage: "safari")
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.accentColor.opacity(0.1))
+                        .foregroundStyle(Color.accentColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                #endif
             }
         }
         .padding(.vertical, 4)
