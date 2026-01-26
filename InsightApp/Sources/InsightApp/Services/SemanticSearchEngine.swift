@@ -64,7 +64,11 @@ public final class SemanticSearchEngine: ObservableObject {
                 sourceFile: vector.sourceFile,
                 paragraphId: vector.paragraphId,
                 author: vector.author,
-                score: score
+                score: score,
+                workPath: vector.workPath,
+                sectionNum: vector.sectionNum,
+                anchorId: vector.anchorId,
+                workTitle: vector.workTitle
             )
         }
     }

@@ -155,6 +155,7 @@ private struct ImportedParagraph: Codable {
 
     // New fields for paragraph deep linking (optional for backward compatibility)
     let workPath: String?
+    let sectionNum: Int?
     let anchorId: String?
     let workTitle: String?
 
@@ -166,6 +167,7 @@ private struct ImportedParagraph: Codable {
         case author
         case embedding
         case workPath = "work_path"
+        case sectionNum = "section_num"
         case anchorId = "anchor_id"
         case workTitle = "work_title"
     }
@@ -226,6 +228,7 @@ extension VectorStore {
                     paragraphId: paragraph.paragraphId,
                     author: author,
                     workPath: paragraph.workPath,
+                    sectionNum: paragraph.sectionNum,
                     anchorId: paragraph.anchorId,
                     workTitle: paragraph.workTitle
                 )

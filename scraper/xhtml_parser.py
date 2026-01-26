@@ -1,7 +1,7 @@
 """
-Parser for XHTML files from the Bahá'í Reference Library.
+Parser for HTML section pages from the Bahá'í Reference Library.
 
-Extracts paragraphs with anchor IDs for deep linking.
+Extracts paragraphs with anchor IDs and section numbers for deep linking.
 """
 
 import re
@@ -23,7 +23,7 @@ AUTHOR_DIR_MAP: dict[str, str] = {
     "prayers": "Compilations",
 }
 
-# Map author strings found in XHTML to normalized names
+# Map author strings found in HTML to normalized names
 AUTHOR_MAP: dict[str, str] = {
     "Bahá'u'lláh": "Bahá'u'lláh",
     "Baha'u'llah": "Bahá'u'lláh",
@@ -39,9 +39,10 @@ AUTHOR_MAP: dict[str, str] = {
 
 @dataclass
 class ParsedParagraph:
-    """A parsed paragraph with optional anchor ID."""
+    """A parsed paragraph with optional anchor ID and section number."""
     text: str
     anchor_id: str | None
+    section_num: int
     order: int
 
 
@@ -55,30 +56,43 @@ class ParsedWork:
     paragraphs: list[ParsedParagraph]
 
 
-class XHTMLParser:
-    """Parse XHTML files from the Bahá'í Reference Library."""
+class SectionParser:
+    """Parse HTML section pages from the Bahá'í Reference Library."""
 
     def __init__(self, base_dir: Path | None = None):
         """
         Initialize the parser.
 
         Args:
-            base_dir: Base directory containing XHTML files (for discover_files)
+            base_dir: Base directory containing section HTML files (for discover_files)
         """
         self.base_dir = base_dir
 
-    def discover_files(self) -> Iterator[Path]:
-        """Discover all XHTML files in the base directory."""
+    def discover_files(self) -> Iterator[tuple[Path, int]]:
+        """
+        Discover all HTML section files in the base directory.
+
+        Yields:
+            Tuple of (file_path, section_number)
+        """
         if self.base_dir is None:
             raise ValueError("base_dir must be set to discover files")
-        yield from self.base_dir.rglob("*.xhtml")
 
-    def parse_file(self, file_path: Path) -> ParsedWork:
+        for html_file in self.base_dir.rglob("*.html"):
+            # Extract section number from filename (e.g., "14.html" -> 14)
+            try:
+                section_num = int(html_file.stem)
+                yield html_file, section_num
+            except ValueError:
+                continue
+
+    def parse_section(self, file_path: Path, section_num: int) -> ParsedWork:
         """
-        Parse an XHTML file into structured data.
+        Parse an HTML section file into structured data.
 
         Args:
-            file_path: Path to the XHTML file
+            file_path: Path to the HTML file
+            section_num: The section number (from URL/filename)
 
         Returns:
             ParsedWork containing metadata and paragraphs
@@ -93,7 +107,7 @@ class XHTMLParser:
         work_path = self._extract_work_path(file_path)
 
         # Extract paragraphs
-        paragraphs = self._extract_paragraphs(soup, work_id)
+        paragraphs = self._extract_paragraphs(soup, section_num)
 
         return ParsedWork(
             work_id=work_id,
@@ -104,11 +118,12 @@ class XHTMLParser:
         )
 
     def _extract_work_id(self, soup: BeautifulSoup, file_path: Path) -> str:
-        """Extract work ID from meta tag or filename."""
+        """Extract work ID from meta tag or path."""
         meta = soup.find("meta", attrs={"name": "document-id"})
         if meta and meta.get("content"):
             return meta["content"]
-        return file_path.stem
+        # Use parent directory name as work ID
+        return file_path.parent.name
 
     def _extract_title(self, soup: BeautifulSoup) -> str:
         """Extract title from the document."""
@@ -149,7 +164,7 @@ class XHTMLParser:
         """
         Extract the work path relative to /library/ for URL construction.
 
-        E.g., for file at data/xhtml/library/authoritative-texts/bahaullah/gems-divine-mysteries/gems-divine-mysteries.xhtml
+        E.g., for file at data/sections/library/authoritative-texts/bahaullah/gems-divine-mysteries/2.html
         returns: authoritative-texts/bahaullah/gems-divine-mysteries
         """
         parts = file_path.parts
@@ -162,7 +177,7 @@ class XHTMLParser:
             # If 'library' not in path, use parent directory name
             return file_path.parent.name
 
-    def _extract_paragraphs(self, soup: BeautifulSoup, work_id: str) -> list[ParsedParagraph]:
+    def _extract_paragraphs(self, soup: BeautifulSoup, section_num: int) -> list[ParsedParagraph]:
         """Extract paragraphs with anchor IDs from the document."""
         paragraphs = []
         order = 0
@@ -197,12 +212,14 @@ class XHTMLParser:
                 continue
 
             # Extract anchor ID if present
-            anchor = elem.find("a", class_="sf")
+            # Try "brl-location" class (HTML section pages) or "sf" class (XHTML files)
+            anchor = elem.find("a", class_="brl-location") or elem.find("a", class_="sf")
             anchor_id = anchor.get("id") if anchor else None
 
             paragraphs.append(ParsedParagraph(
                 text=text,
                 anchor_id=anchor_id,
+                section_num=section_num,
                 order=order,
             ))
             order += 1
@@ -223,25 +240,38 @@ class XHTMLParser:
         return text.strip()
 
 
-def parse_all_files(xhtml_dir: Path) -> list[ParsedWork]:
+def parse_all_sections(sections_dir: Path) -> dict[str, ParsedWork]:
     """
-    Parse all XHTML files in a directory.
+    Parse all HTML section files in a directory.
+
+    Combines paragraphs from all sections of each work.
 
     Args:
-        xhtml_dir: Directory containing XHTML files
+        sections_dir: Directory containing section HTML files
 
     Returns:
-        List of ParsedWork objects
+        Dictionary mapping work_id to ParsedWork with all paragraphs
     """
-    parser = XHTMLParser(xhtml_dir)
-    works = []
+    parser = SectionParser(sections_dir)
+    works: dict[str, ParsedWork] = {}
 
-    for file_path in parser.discover_files():
+    for file_path, section_num in parser.discover_files():
         try:
-            work = parser.parse_file(file_path)
-            works.append(work)
+            section = parser.parse_section(file_path, section_num)
+
+            if section.work_id in works:
+                # Add paragraphs to existing work
+                works[section.work_id].paragraphs.extend(section.paragraphs)
+            else:
+                # New work
+                works[section.work_id] = section
+
         except Exception as e:
             print(f"Error parsing {file_path}: {e}")
             continue
 
     return works
+
+
+# Keep XHTMLParser as alias for backward compatibility
+XHTMLParser = SectionParser

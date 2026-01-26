@@ -25,6 +25,9 @@ public final class EmbeddingVector {
     /// Path relative to /library/ for URL construction (e.g., "authoritative-texts/bahaullah/gems-divine-mysteries")
     public var workPath: String?
 
+    /// Section number for multi-section works (e.g., 14 for section 14)
+    public var sectionNum: Int?
+
     /// Anchor ID for paragraph deep linking (e.g., "169763327")
     public var anchorId: String?
 
@@ -35,6 +38,9 @@ public final class EmbeddingVector {
     public var libraryURL: URL? {
         guard let workPath = workPath else { return nil }
         var urlString = "https://www.bahai.org/library/\(workPath)"
+        if let sectionNum = sectionNum {
+            urlString += "/\(sectionNum)"
+        }
         if let anchorId = anchorId {
             urlString += "#\(anchorId)"
         }
@@ -49,6 +55,7 @@ public final class EmbeddingVector {
         paragraphId: Int,
         author: Author,
         workPath: String? = nil,
+        sectionNum: Int? = nil,
         anchorId: String? = nil,
         workTitle: String? = nil
     ) {
@@ -59,6 +66,7 @@ public final class EmbeddingVector {
         self.paragraphId = paragraphId
         self.authorRaw = author.rawValue
         self.workPath = workPath
+        self.sectionNum = sectionNum
         self.anchorId = anchorId
         self.workTitle = workTitle
     }

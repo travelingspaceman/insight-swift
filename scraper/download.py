@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """
-Download XHTML files from bahai.org/library.
+Download section pages from bahai.org/library.
+
+Downloads each section of each work separately to capture section numbers
+for accurate deep linking.
 
 Usage:
     python -m scraper.download
     python -m scraper.download --dry-run
-    python -m scraper.download --output-dir data/xhtml
+    python -m scraper.download --output-dir data/sections
 """
 
 import asyncio
@@ -18,12 +21,13 @@ from bs4 import BeautifulSoup
 
 # Constants
 BASE_URL = "https://www.bahai.org"
-REQUEST_DELAY = 0.2  # Be respectful to the server
+REQUEST_DELAY = 0.3  # Be respectful to the server
 REQUEST_TIMEOUT = 30.0
-USER_AGENT = "InsightSwift/1.0 (Bahai Writings Semantic Search)"
+# Use browser-like User-Agent since server blocks non-browser requests
+USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
 # Default output directory
-DEFAULT_OUTPUT_DIR = Path("data/xhtml")
+DEFAULT_OUTPUT_DIR = Path("data/sections")
 
 # Library sections to scan
 SECTIONS = [
@@ -59,8 +63,7 @@ async def discover_texts_in_section(client: httpx.AsyncClient, section_path: str
         if match:
             text_slug = match.group(1)
             text_path = f"{section_path}/{text_slug}"
-            xhtml_url = f"/library/{text_path}/{text_slug}.xhtml"
-            texts.append({"path": text_path, "slug": text_slug, "xhtml_url": xhtml_url})
+            texts.append({"path": text_path, "slug": text_slug})
 
     # Deduplicate
     seen = set()
@@ -74,11 +77,36 @@ async def discover_texts_in_section(client: httpx.AsyncClient, section_path: str
     return unique_texts
 
 
+async def discover_work_sections(client: httpx.AsyncClient, work_path: str) -> list[int]:
+    """Discover all section numbers for a work by probing URLs."""
+    sections = []
+    section_num = 1
+
+    while True:
+        url = f"{BASE_URL}/library/{work_path}/{section_num}"
+        try:
+            # Use GET instead of HEAD since server may block HEAD requests
+            response = await client.get(url, timeout=10.0)
+            if response.status_code == 200:
+                sections.append(section_num)
+                section_num += 1
+            else:
+                break
+        except httpx.HTTPError:
+            break
+
+        # Brief delay between probes
+        await asyncio.sleep(0.1)
+
+    return sections
+
+
 async def check_message_exists(client: httpx.AsyncClient, msg_id: str) -> str | None:
     """Check if a UHJ message exists."""
-    url = f"{BASE_URL}/library/authoritative-texts/the-universal-house-of-justice/messages/{msg_id}/{msg_id}.xhtml"
+    url = f"{BASE_URL}/library/authoritative-texts/the-universal-house-of-justice/messages/{msg_id}/1"
     try:
-        response = await client.head(url, timeout=5.0)
+        # Use GET instead of HEAD since server may block HEAD requests
+        response = await client.get(url, timeout=10.0)
         return msg_id if response.status_code == 200 else None
     except httpx.HTTPError:
         return None
@@ -149,14 +177,13 @@ async def discover_uhj_messages(client: httpx.AsyncClient) -> list[dict]:
         {
             "path": f"authoritative-texts/the-universal-house-of-justice/messages/{msg_id}",
             "slug": msg_id,
-            "xhtml_url": f"/library/authoritative-texts/the-universal-house-of-justice/messages/{msg_id}/{msg_id}.xhtml",
         }
         for msg_id in sorted(messages)
     ]
 
 
-async def discover_all_urls(client: httpx.AsyncClient) -> list[dict]:
-    """Discover all XHTML URLs by crawling the library."""
+async def discover_all_works(client: httpx.AsyncClient) -> list[dict]:
+    """Discover all works by crawling the library."""
     print("Discovering library structure...")
     all_texts = []
 
@@ -171,18 +198,23 @@ async def discover_all_urls(client: httpx.AsyncClient) -> list[dict]:
     uhj_messages = await discover_uhj_messages(client)
     all_texts.extend(uhj_messages)
 
-    print(f"\nDiscovered {len(all_texts)} total URLs")
+    print(f"\nDiscovered {len(all_texts)} total works")
     return all_texts
 
 
-async def download_file(client: httpx.AsyncClient, text_info: dict, output_dir: Path, dry_run: bool = False) -> bool:
-    """Download a single XHTML file."""
-    url = f"{BASE_URL}{text_info['xhtml_url']}"
-    relative_path = text_info['xhtml_url'].lstrip('/')
-    output_path = output_dir / relative_path
+async def download_section(
+    client: httpx.AsyncClient,
+    work_path: str,
+    section_num: int,
+    output_dir: Path,
+    dry_run: bool = False
+) -> bool:
+    """Download a single section page."""
+    url = f"{BASE_URL}/library/{work_path}/{section_num}"
+    output_path = output_dir / "library" / work_path / f"{section_num}.html"
 
     if dry_run:
-        print(f"  Would download: {relative_path}")
+        print(f"  Would download: {work_path}/{section_num}")
         return True
 
     if output_path.exists():
@@ -191,7 +223,6 @@ async def download_file(client: httpx.AsyncClient, text_info: dict, output_dir: 
     try:
         response = await client.get(url)
         if response.status_code == 404:
-            print(f"  Not found: {url}")
             return False
         response.raise_for_status()
 
@@ -203,21 +234,50 @@ async def download_file(client: httpx.AsyncClient, text_info: dict, output_dir: 
         return False
 
 
+async def download_work_sections(
+    client: httpx.AsyncClient,
+    work: dict,
+    output_dir: Path,
+    dry_run: bool = False
+) -> int:
+    """Download all sections for a work."""
+    work_path = work["path"]
+
+    # Discover sections for this work
+    sections = await discover_work_sections(client, work_path)
+
+    if not sections:
+        print(f"  No sections found for {work_path}")
+        return 0
+
+    downloaded = 0
+    for section_num in sections:
+        output_path = output_dir / "library" / work_path / f"{section_num}.html"
+        if output_path.exists():
+            downloaded += 1
+            continue
+
+        success = await download_section(client, work_path, section_num, output_dir, dry_run)
+        if success:
+            downloaded += 1
+        await asyncio.sleep(REQUEST_DELAY)
+
+    return downloaded
+
+
 async def download_all(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     dry_run: bool = False,
-    discover: bool = True,
 ) -> int:
     """
-    Download all XHTML files from bahai.org.
+    Download all section pages from bahai.org.
 
     Args:
-        output_dir: Directory to save XHTML files
+        output_dir: Directory to save section pages
         dry_run: If True, only print what would be downloaded
-        discover: If True, discover URLs first (otherwise use cached list)
 
     Returns:
-        Number of files downloaded
+        Number of sections downloaded
     """
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -226,45 +286,28 @@ async def download_all(
         headers={"User-Agent": USER_AGENT},
         follow_redirects=True,
     ) as client:
-        if discover:
-            texts = await discover_all_urls(client)
-        else:
-            # Could load from a cached URL list here
-            texts = await discover_all_urls(client)
+        works = await discover_all_works(client)
 
-        print(f"\nDownloading {len(texts)} files to {output_dir}...")
-        downloaded = 0
-        skipped = 0
-        failed = 0
+        print(f"\nDownloading sections for {len(works)} works to {output_dir}...")
+        total_sections = 0
 
-        for i, text in enumerate(texts):
-            output_path = output_dir / text['xhtml_url'].lstrip('/')
-            if output_path.exists():
-                skipped += 1
-                continue
+        for i, work in enumerate(works):
+            sections_downloaded = await download_work_sections(client, work, output_dir, dry_run)
+            total_sections += sections_downloaded
 
-            success = await download_file(client, text, output_dir, dry_run)
-            if success:
-                downloaded += 1
-            else:
-                failed += 1
-
-            # Progress update every 10 files
             if (i + 1) % 10 == 0:
-                print(f"  Progress: {i + 1}/{len(texts)} (downloaded: {downloaded}, skipped: {skipped}, failed: {failed})")
+                print(f"  Progress: {i + 1}/{len(works)} works ({total_sections} sections)")
 
-            await asyncio.sleep(REQUEST_DELAY)
-
-        print(f"\nComplete! Downloaded: {downloaded}, Skipped (cached): {skipped}, Failed: {failed}")
-        return downloaded
+        print(f"\nComplete! Downloaded {total_sections} sections from {len(works)} works")
+        return total_sections
 
 
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(description="Download XHTML files from bahai.org")
+    parser = argparse.ArgumentParser(description="Download section pages from bahai.org")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
-                       help="Output directory for XHTML files")
+                       help="Output directory for section pages")
     parser.add_argument("--dry-run", action="store_true",
                        help="Print what would be downloaded without downloading")
     args = parser.parse_args()

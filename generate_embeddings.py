@@ -81,6 +81,7 @@ def main():
                 'embedding': float_array_to_base64(embedding),
                 # New fields for paragraph deep linking
                 'work_path': para.get('work_path'),
+                'section_num': para.get('section_num'),
                 'anchor_id': para.get('anchor_id'),
                 'work_title': para.get('work_title'),
             })
