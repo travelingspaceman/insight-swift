@@ -7,3 +7,4 @@ InsightApp/Sources/InsightApp/Resources/MiniLM.mlpackage/Data/com.apple.CoreML/w
 InsightApp/Sources/InsightApp/Resources/MiniLM.mlpackage/Data/com.apple.CoreML/model.mlmodel
 InsightApp/Sources/InsightApp/Resources/vocab.txt
 *.pyc
+firebase-debug.log

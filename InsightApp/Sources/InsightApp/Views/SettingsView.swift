@@ -23,6 +23,18 @@ public struct SettingsView: View {
             Form {
                 // Embedding Sandbox
                 Section("Embedding Sandbox") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Embeddings convert text into numbers that capture meaning. Similar ideas end up close together—so \"joyful\" and \"happy\" are near each other, while \"unity\" and \"estrangement\" are far apart.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Text("All processing happens on your device. Your text is never sent anywhere.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.vertical, 4)
+
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Text 1")
                             .font(.caption)
