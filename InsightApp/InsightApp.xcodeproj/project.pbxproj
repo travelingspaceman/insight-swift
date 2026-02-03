@@ -20,6 +20,7 @@
 		A10000012334567800000025 /* FilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000015 /* FilterView.swift */; };
 		A10000012334567800000026 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000016 /* MainTabView.swift */; };
 		A10000012334567800000027 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000017 /* SettingsView.swift */; };
+		A10000012334567800000030A /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000019A /* SidebarView.swift */; };
 		A10000012334567800000028 /* BahaiLibraryURLMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000018 /* BahaiLibraryURLMapper.swift */; };
 		A10000012334567800000029 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000012334567800000019 /* Assets.xcassets */; };
 		A1000001233456780000002A /* InsightAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001233456780000002B /* InsightAppTests.swift */; };
@@ -54,6 +55,7 @@
 		A10000012334567800000016 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A10000012334567800000017 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A10000012334567800000018 /* BahaiLibraryURLMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BahaiLibraryURLMapper.swift; sourceTree = "<group>"; };
+		A10000012334567800000019A /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		A10000012334567800000019 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000001233456780000002B /* InsightAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightAppTests.swift; sourceTree = "<group>"; };
 		A10000012334567800000031 /* InsightApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InsightApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -159,6 +161,7 @@
 				A10000012334567800000015 /* FilterView.swift */,
 				A10000012334567800000016 /* MainTabView.swift */,
 				A10000012334567800000017 /* SettingsView.swift */,
+				A10000012334567800000019A /* SidebarView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -304,6 +307,7 @@
 				A10000012334567800000025 /* FilterView.swift in Sources */,
 				A10000012334567800000026 /* MainTabView.swift in Sources */,
 				A10000012334567800000027 /* SettingsView.swift in Sources */,
+				A10000012334567800000030A /* SidebarView.swift in Sources */,
 				A10000012334567800000028 /* BahaiLibraryURLMapper.swift in Sources */,
 				A100000123345678000000B2 /* MiniLM.mlpackage in Sources */,
 			);

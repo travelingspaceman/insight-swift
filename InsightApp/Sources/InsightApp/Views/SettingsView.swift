@@ -3,6 +3,7 @@ import SwiftUI
 /// Settings and statistics view
 public struct SettingsView: View {
     @State private var stats: VectorStoreStats?
+    @AppStorage("resultFontSize") private var fontSize: Double = 17.0
 
     // Embedding sandbox state
     @State private var text1 = ""
@@ -111,6 +112,41 @@ public struct SettingsView: View {
                             Spacer()
                             ProgressView()
                         }
+                    }
+                }
+
+                // Display settings (font size)
+                Section("Display") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("Result Text Size")
+                            Spacer()
+                            Text("\(Int(fontSize)) pt")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+
+                        HStack(spacing: 12) {
+                            Button {
+                                fontSize = max(12, fontSize - 1)
+                            } label: {
+                                Image(systemName: "textformat.size.smaller")
+                            }
+                            .buttonStyle(.bordered)
+
+                            Slider(value: $fontSize, in: 12...24, step: 1)
+
+                            Button {
+                                fontSize = min(24, fontSize + 1)
+                            } label: {
+                                Image(systemName: "textformat.size.larger")
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
+                        Text("Preview: This is sample result text.")
+                            .font(.system(size: fontSize))
+                            .foregroundStyle(.secondary)
                     }
                 }
 
