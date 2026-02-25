@@ -55,13 +55,29 @@ public struct ParagraphResult: Identifiable, Sendable {
     public let author: Author
     public let score: Float
 
+    /// Path relative to /library/ for URL construction
+    public let workPath: String?
+
+    /// Section number for multi-section works
+    public let sectionNum: Int?
+
+    /// Anchor ID for paragraph deep linking
+    public let anchorId: String?
+
+    /// Human-readable work title
+    public let workTitle: String?
+
     public init(
         id: String,
         text: String,
         sourceFile: String,
         paragraphId: Int,
         author: Author,
-        score: Float
+        score: Float,
+        workPath: String? = nil,
+        sectionNum: Int? = nil,
+        anchorId: String? = nil,
+        workTitle: String? = nil
     ) {
         self.id = id
         self.text = text
@@ -69,10 +85,26 @@ public struct ParagraphResult: Identifiable, Sendable {
         self.paragraphId = paragraphId
         self.author = author
         self.score = score
+        self.workPath = workPath
+        self.sectionNum = sectionNum
+        self.anchorId = anchorId
+        self.workTitle = workTitle
     }
 
-    /// URL to the official Bahá'í library for this source
+    /// URL to the specific paragraph on bahai.org
     public var libraryURL: URL? {
-        BahaiLibraryURLMapper.url(for: sourceFile)
+        // Use new deep linking if available
+        if let workPath = workPath {
+            var urlString = "https://www.bahai.org/library/\(workPath)"
+            if let sectionNum = sectionNum {
+                urlString += "/\(sectionNum)"
+            }
+            if let anchorId = anchorId {
+                urlString += "#\(anchorId)"
+            }
+            return URL(string: urlString)
+        }
+        // Fall back to old mapper for legacy data
+        return BahaiLibraryURLMapper.url(for: sourceFile)
     }
 }

@@ -1,15 +1,34 @@
 import SwiftUI
 
+#if os(iOS)
+import SafariServices
+
+/// A SwiftUI wrapper for SFSafariViewController (iOS only)
+///
+/// Using SFSafariViewController instead of Link ensures each URL opens
+/// in a fresh browser view, properly navigating to anchor fragments.
+struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
+}
+#endif
+
 /// Main content view for the Insight app
 public struct ContentView: View {
-    @State private var viewModel: SearchViewModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Bindable private var viewModel: SearchViewModel
     @State private var showFilters = false
 
     private let searchEngine: SemanticSearchEngine
 
-    public init(searchEngine: SemanticSearchEngine) {
+    public init(searchEngine: SemanticSearchEngine, viewModel: SearchViewModel) {
         self.searchEngine = searchEngine
-        self._viewModel = State(initialValue: SearchViewModel(searchEngine: searchEngine))
+        self.viewModel = viewModel
     }
 
     public var body: some View {
@@ -26,12 +45,15 @@ public struct ContentView: View {
             }
             .navigationTitle("Insight")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showFilters = true
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease.circle")
-                            .symbolVariant(viewModel.selectedAuthors.isEmpty ? .none : .fill)
+                // Only show filter button on compact (iPhone) - sidebar handles filters on regular
+                if horizontalSizeClass == .compact {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            showFilters = true
+                        } label: {
+                            Image(systemName: "line.3.horizontal.decrease.circle")
+                                .symbolVariant(viewModel.selectedAuthors.isEmpty ? .none : .fill)
+                        }
                     }
                 }
             }
@@ -101,13 +123,17 @@ public struct ContentView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                #if os(iOS)
                 .scrollDismissesKeyboard(.interactively)
+                #endif
             } else {
                 List(viewModel.results) { result in
                     SearchResultRow(result: result)
                 }
                 .listStyle(.plain)
+                #if os(iOS)
                 .scrollDismissesKeyboard(.interactively)
+                #endif
             }
         }
     }
@@ -118,14 +144,20 @@ public struct ContentView: View {
 struct SearchResultRow: View {
     let result: ParagraphResult
 
+    @AppStorage("resultFontSize") private var fontSize: Double = 17.0
     @State private var isExpanded = false
+    #if os(iOS)
+    @State private var showSafari = false
+    #else
+    @Environment(\.openURL) private var openURL
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Main text content (tappable to expand/collapse)
             VStack(alignment: .leading, spacing: 8) {
                 Text(result.text)
-                    .font(.body)
+                    .font(.system(size: fontSize))
                     .lineLimit(isExpanded ? nil : 4)
 
                 // Metadata
@@ -161,9 +193,12 @@ struct SearchResultRow: View {
                 Spacer()
             }
 
-            // Read Online button - prominent and easy to tap
+            // Read Online button - uses SFSafariViewController on iOS for proper anchor navigation
             if let url = result.libraryURL {
-                Link(destination: url) {
+                #if os(iOS)
+                Button {
+                    showSafari = true
+                } label: {
                     Label("Read Online", systemImage: "safari")
                         .font(.subheadline)
                         .padding(.horizontal, 12)
@@ -172,6 +207,23 @@ struct SearchResultRow: View {
                         .foregroundStyle(Color.accentColor)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
+                .sheet(isPresented: $showSafari) {
+                    SafariView(url: url)
+                        .ignoresSafeArea()
+                }
+                #else
+                Button {
+                    openURL(url)
+                } label: {
+                    Label("Read Online", systemImage: "safari")
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.accentColor.opacity(0.1))
+                        .foregroundStyle(Color.accentColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                #endif
             }
         }
         .padding(.vertical, 4)
@@ -179,7 +231,10 @@ struct SearchResultRow: View {
 }
 
 #Preview {
-    ContentView(searchEngine: PreviewSearchEngine.shared)
+    ContentView(
+        searchEngine: PreviewSearchEngine.shared,
+        viewModel: SearchViewModel(searchEngine: PreviewSearchEngine.shared)
+    )
 }
 
 // Preview helper

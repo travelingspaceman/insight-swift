@@ -3,6 +3,7 @@ import SwiftUI
 /// Settings and statistics view
 public struct SettingsView: View {
     @State private var stats: VectorStoreStats?
+    @AppStorage("resultFontSize") private var fontSize: Double = 17.0
 
     // Embedding sandbox state
     @State private var text1 = ""
@@ -23,6 +24,18 @@ public struct SettingsView: View {
             Form {
                 // Embedding Sandbox
                 Section("Embedding Sandbox") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Embeddings convert text into numbers that capture meaning. Similar ideas end up close together—so \"joyful\" and \"happy\" are near each other, while \"unity\" and \"estrangement\" are far apart.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Text("All processing happens on your device. Your text is never sent anywhere.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fontWeight(.medium)
+                    }
+                    .padding(.vertical, 4)
+
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Text 1")
                             .font(.caption)
@@ -99,6 +112,41 @@ public struct SettingsView: View {
                             Spacer()
                             ProgressView()
                         }
+                    }
+                }
+
+                // Display settings (font size)
+                Section("Display") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("Result Text Size")
+                            Spacer()
+                            Text("\(Int(fontSize)) pt")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+
+                        HStack(spacing: 12) {
+                            Button {
+                                fontSize = max(12, fontSize - 1)
+                            } label: {
+                                Image(systemName: "textformat.size.smaller")
+                            }
+                            .buttonStyle(.bordered)
+
+                            Slider(value: $fontSize, in: 12...24, step: 1)
+
+                            Button {
+                                fontSize = min(24, fontSize + 1)
+                            } label: {
+                                Image(systemName: "textformat.size.larger")
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
+                        Text("Preview: This is sample result text.")
+                            .font(.system(size: fontSize))
+                            .foregroundStyle(.secondary)
                     }
                 }
 
