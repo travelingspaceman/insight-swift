@@ -128,31 +128,33 @@ struct SavedParagraphRow: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Main text content
-            VStack(alignment: .leading, spacing: 8) {
-                Text(paragraph.text)
-                    .font(.system(size: fontSize))
-                    .lineLimit(isExpanded ? nil : 4)
-                
-                // Metadata
-                HStack {
-                    Label(paragraph.author.displayName, systemImage: "person")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    Spacer()
-                    
-                    Text(paragraph.savedDate, style: .date)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
+            // Main text content (tappable to expand/collapse)
+            Button {
                 withAnimation {
                     isExpanded.toggle()
                 }
+            } label: {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(paragraph.text)
+                        .font(.system(size: fontSize))
+                        .lineLimit(isExpanded ? nil : 4)
+
+                    // Metadata
+                    HStack {
+                        Label(paragraph.author.displayName, systemImage: "person")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        Spacer()
+
+                        Text(paragraph.savedDate, style: .date)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             
             // User notes
             if let notes = paragraph.notes, !notes.isEmpty {
@@ -197,7 +199,8 @@ struct SavedParagraphRow: View {
                         .foregroundStyle(Color.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
-                
+                .buttonStyle(.plain)
+
                 if let url = paragraph.libraryURL {
                     #if os(iOS)
                     Button {
@@ -211,6 +214,7 @@ struct SavedParagraphRow: View {
                             .foregroundStyle(Color.accentColor)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
+                    .buttonStyle(.plain)
                     .sheet(isPresented: $showSafari) {
                         SafariView(url: url)
                             .ignoresSafeArea()
@@ -227,6 +231,7 @@ struct SavedParagraphRow: View {
                             .foregroundStyle(Color.accentColor)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
+                    .buttonStyle(.plain)
                     #endif
                 }
             }
