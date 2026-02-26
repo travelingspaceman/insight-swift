@@ -11,6 +11,7 @@ public final class VectorStore: Sendable {
     public init() throws {
         let schema = Schema([EmbeddingVector.self])
         let modelConfiguration = ModelConfiguration(
+            "InsightVectors",
             schema: schema,
             isStoredInMemoryOnly: false,
             groupContainer: .none

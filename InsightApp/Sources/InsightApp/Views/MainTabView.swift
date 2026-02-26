@@ -47,11 +47,17 @@ public struct MainTabView: View {
                     }
                     .tag(0)
 
+                LibraryView()
+                    .tabItem {
+                        Label("Library", systemImage: "book")
+                    }
+                    .tag(1)
+
                 SettingsView(searchEngine: searchEngine)
                     .tabItem {
                         Label("About", systemImage: "info")
                     }
-                    .tag(1)
+                    .tag(2)
             }
             .tint(.accentColor)
         }
@@ -66,11 +72,17 @@ public struct MainTabView: View {
                 }
                 .tag(0)
 
+            LibraryView()
+                .tabItem {
+                    Label("Library", systemImage: "book")
+                }
+                .tag(1)
+
             SettingsView(searchEngine: searchEngine)
                 .tabItem {
                     Label("About", systemImage: "info")
                 }
-                .tag(1)
+                .tag(2)
         }
         .tint(.accentColor)
     }

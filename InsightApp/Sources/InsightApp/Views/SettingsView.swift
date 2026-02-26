@@ -41,24 +41,26 @@ public struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         TextEditor(text: $text1)
-                            .frame(height: 80)
+                            .frame(minWidth: 200, maxWidth: .infinity, minHeight: 80, maxHeight: 80)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
                             )
                     }
+                    .frame(maxWidth: .infinity)
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Text 2")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         TextEditor(text: $text2)
-                            .frame(height: 80)
+                            .frame(minWidth: 200, maxWidth: .infinity, minHeight: 80, maxHeight: 80)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 8)
                                     .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
                             )
                     }
+                    .frame(maxWidth: .infinity)
 
                     Button {
                         Task {
@@ -101,10 +103,22 @@ public struct SettingsView: View {
                 // Index statistics
                 Section("Index Statistics") {
                     if let stats {
-                        LabeledContent("Total Paragraphs", value: "\(stats.totalVectors)")
+                        HStack {
+                            Text("Total Paragraphs")
+                            Spacer()
+                            Text("\(stats.totalVectors)")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
 
                         ForEach(Author.allCases.filter { stats.vectorsByAuthor[$0, default: 0] > 0 }) { author in
-                            LabeledContent(author.displayName, value: "\(stats.vectorsByAuthor[author, default: 0])")
+                            HStack {
+                                Text(author.displayName)
+                                Spacer()
+                                Text("\(stats.vectorsByAuthor[author, default: 0])")
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
                         }
                     } else {
                         HStack {

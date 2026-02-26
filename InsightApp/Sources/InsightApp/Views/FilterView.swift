@@ -31,23 +31,7 @@ struct FilterContentView: View {
 
         // Result count section
         Section("Number of Results") {
-            Stepper(
-                "\(viewModel.resultCount) results",
-                value: $viewModel.resultCount,
-                in: 1...20
-            )
-
-            Slider(
-                value: resultCountBinding,
-                in: 1...20,
-                step: 1
-            ) {
-                Text("Results")
-            } minimumValueLabel: {
-                Text("1")
-            } maximumValueLabel: {
-                Text("20")
-            }
+            Stepper("\(viewModel.resultCount) results", value: $viewModel.resultCount, in: 1...20)
         }
 
         // Reset section
@@ -70,13 +54,6 @@ struct FilterContentView: View {
                     viewModel.selectedAuthors.remove(author)
                 }
             }
-        )
-    }
-
-    private var resultCountBinding: Binding<Double> {
-        Binding(
-            get: { Double(viewModel.resultCount) },
-            set: { viewModel.resultCount = Int($0) }
         )
     }
 }
