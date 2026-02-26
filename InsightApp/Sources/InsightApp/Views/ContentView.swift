@@ -339,7 +339,9 @@ struct SaveParagraphWithNotesView: View {
                 }
             }
             .navigationTitle("Save to Library")
+            #if !os(macOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
