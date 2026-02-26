@@ -8,8 +8,26 @@ public struct InsightApp: App {
     @State private var searchEngine: SemanticSearchEngine?
     @State private var initError: Error?
     @State private var loadingStatus: String = "Initializing..."
+    
+    // Lazy container creation with error handling
+    private let modelContainer: ModelContainer
+    
+    public init() {
+        // Create model container during init
+        do {
+            self.modelContainer = try Self.createModelContainer()
+            print("✅ Model container initialized successfully")
+        } catch {
+            // If container creation fails, create a temporary in-memory one
+            // This prevents the app from crashing
+            print("⚠️ Failed to create persistent model container: \(error)")
+            print("Using temporary in-memory storage")
 
-    public init() {}
+            let schema = Schema([SavedParagraph.self])
+            let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            self.modelContainer = try! ModelContainer(for: schema, configurations: config)
+        }
+    }
 
     public var body: some Scene {
         WindowGroup {
@@ -30,7 +48,7 @@ public struct InsightApp: App {
                 }
             }
         }
-        .modelContainer(for: Paragraph.self)
+        .modelContainer(modelContainer)
     }
 
     @MainActor
@@ -59,6 +77,36 @@ public struct InsightApp: App {
         } catch {
             self.initError = error
         }
+    }
+    
+    /// Creates a model container with optional CloudKit sync
+    private static func createModelContainer() throws -> ModelContainer {
+        let schema = Schema([SavedParagraph.self])
+
+        // Attempt 1: Try with CloudKit sync
+        let cloudConfig = ModelConfiguration(
+            "InsightLibrary",
+            schema: schema,
+            isStoredInMemoryOnly: false,
+            cloudKitDatabase: .private("iCloud.com.insight.library")
+        )
+
+        if let container = try? ModelContainer(for: schema, configurations: cloudConfig) {
+            print("✅ Model container created with CloudKit sync")
+            return container
+        }
+
+        // Attempt 2: Fall back to local-only (no CloudKit)
+        print("⚠️ CloudKit not available, using local-only storage")
+        print("💡 To enable sync: Add iCloud capability and enable CloudKit in Xcode")
+
+        let localConfig = ModelConfiguration(
+            "InsightLibrary",
+            schema: schema,
+            isStoredInMemoryOnly: false
+        )
+
+        return try ModelContainer(for: schema, configurations: localConfig)
     }
 }
 

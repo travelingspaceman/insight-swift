@@ -1,4 +1,6 @@
 import SwiftUI
+import SwiftUI
+import SwiftData
 
 #if os(iOS)
 import SafariServices
@@ -144,8 +146,11 @@ public struct ContentView: View {
 struct SearchResultRow: View {
     let result: ParagraphResult
 
+    @Environment(\.modelContext) private var modelContext
     @AppStorage("resultFontSize") private var fontSize: Double = 17.0
     @State private var isExpanded = false
+    @State private var isSaved = false
+    @State private var showingNotes = false
     #if os(iOS)
     @State private var showSafari = false
     #else
@@ -193,40 +198,165 @@ struct SearchResultRow: View {
                 Spacer()
             }
 
-            // Read Online button - uses SFSafariViewController on iOS for proper anchor navigation
-            if let url = result.libraryURL {
-                #if os(iOS)
+            // Action buttons
+            HStack(spacing: 12) {
+                // Save/Unsave button
                 Button {
-                    showSafari = true
+                    toggleSaved()
                 } label: {
-                    Label("Read Online", systemImage: "safari")
+                    Label(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark")
                         .font(.subheadline)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color.accentColor.opacity(0.1))
-                        .foregroundStyle(Color.accentColor)
+                        .background(isSaved ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.1))
+                        .foregroundStyle(isSaved ? Color.accentColor : Color.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 6))
                 }
-                .sheet(isPresented: $showSafari) {
-                    SafariView(url: url)
-                        .ignoresSafeArea()
+                .buttonStyle(.plain)
+
+                // Read Online button - uses SFSafariViewController on iOS for proper anchor navigation
+                if let url = result.libraryURL {
+                    #if os(iOS)
+                    Button {
+                        showSafari = true
+                    } label: {
+                        Label("Read Online", systemImage: "safari")
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.accentColor.opacity(0.1))
+                            .foregroundStyle(Color.accentColor)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $showSafari) {
+                        SafariView(url: url)
+                            .ignoresSafeArea()
+                    }
+                    #else
+                    Button {
+                        openURL(url)
+                    } label: {
+                        Label("Read Online", systemImage: "safari")
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.accentColor.opacity(0.1))
+                            .foregroundStyle(Color.accentColor)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    #endif
                 }
-                #else
-                Button {
-                    openURL(url)
-                } label: {
-                    Label("Read Online", systemImage: "safari")
-                        .font(.subheadline)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.accentColor.opacity(0.1))
-                        .foregroundStyle(Color.accentColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-                #endif
             }
         }
         .padding(.vertical, 4)
+        .sheet(isPresented: $showingNotes) {
+            SaveParagraphWithNotesView(result: result) { notes in
+                saveParagraph(withNotes: notes)
+            }
+        }
+        .task {
+            checkIfSaved()
+        }
+    }
+    
+    // MARK: - Actions
+    
+    private func checkIfSaved() {
+        let resultId = result.id
+        // Fetch all saved paragraphs and filter manually to avoid predicate issues
+        let descriptor = FetchDescriptor<SavedParagraph>()
+        
+        if let allSaved = try? modelContext.fetch(descriptor) {
+            isSaved = allSaved.contains(where: { $0.documentId == resultId })
+        } else {
+            isSaved = false
+        }
+    }
+    
+    private func toggleSaved() {
+        if isSaved {
+            unsaveParagraph()
+        } else {
+            // Show notes sheet before saving
+            showingNotes = true
+        }
+    }
+    
+    private func saveParagraph(withNotes notes: String?) {
+        let savedParagraph = SavedParagraph(from: result, notes: notes)
+        modelContext.insert(savedParagraph)
+        try? modelContext.save()
+
+        withAnimation {
+            isSaved = true
+        }
+    }
+    
+    private func unsaveParagraph() {
+        let resultId = result.id
+        // Fetch all saved paragraphs and filter manually to avoid predicate issues
+        let descriptor = FetchDescriptor<SavedParagraph>()
+        
+        if let allSaved = try? modelContext.fetch(descriptor),
+           let saved = allSaved.first(where: { $0.documentId == resultId }) {
+            modelContext.delete(saved)
+            
+            withAnimation {
+                isSaved = false
+            }
+        }
+    }
+}
+
+// MARK: - Save Paragraph With Notes View
+
+struct SaveParagraphWithNotesView: View {
+    @Environment(\.dismiss) private var dismiss
+    let result: ParagraphResult
+    let onSave: (String?) -> Void
+    
+    @State private var notes: String = ""
+    
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(result.text)
+                        .font(.body)
+                } header: {
+                    Text("Paragraph")
+                }
+                
+                Section {
+                    TextField("Your notes (optional)...", text: $notes, axis: .vertical)
+                        .lineLimit(5...15)
+                } header: {
+                    Text("Notes")
+                } footer: {
+                    Text("Add personal reflections or reminders about this passage.")
+                }
+            }
+            .navigationTitle("Save to Library")
+            #if !os(macOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                }
+                
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        onSave(notes.isEmpty ? nil : notes)
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
 
