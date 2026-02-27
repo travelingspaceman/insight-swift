@@ -29,11 +29,7 @@
 		A100000123345678000000B3 /* vocab.txt in Resources */ = {isa = PBXBuildFile; fileRef = A100000123345678000000A3 /* vocab.txt */; };
 		BC89CE822F500E5400327A8E /* SavedParagraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE812F500E5400327A8E /* SavedParagraph.swift */; };
 		BC89CE842F500E7400327A8E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE832F500E7400327A8E /* LibraryView.swift */; };
-		BC89CE862F500ED500327A8E /* LIBRARY_FEATURE_README.md in Resources */ = {isa = PBXBuildFile; fileRef = BC89CE852F500ED500327A8E /* LIBRARY_FEATURE_README.md */; };
 		BC89CE882F500FA800327A8E /* LibraryFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */; };
-		BC89CE8A2F500FBB00327A8E /* BUILD_FIX_SUMMARY.md in Resources */ = {isa = PBXBuildFile; fileRef = BC89CE892F500FBB00327A8E /* BUILD_FIX_SUMMARY.md */; };
-		BC89CE8C2F500FE900327A8E /* BUILD_VERIFICATION.md in Resources */ = {isa = PBXBuildFile; fileRef = BC89CE8B2F500FE900327A8E /* BUILD_VERIFICATION.md */; };
-		BC89CE8E2F5011CD00327A8E /* CRASH_FIX_GUIDE.md in Resources */ = {isa = PBXBuildFile; fileRef = BC89CE8D2F5011CD00327A8E /* CRASH_FIX_GUIDE.md */; };
 		BCC86A172F1688BE00DD1EEB /* embeddings.json in Resources */ = {isa = PBXBuildFile; fileRef = BCC86A162F1688BE00DD1EEB /* embeddings.json */; };
 /* End PBXBuildFile section */
 
@@ -72,11 +68,8 @@
 		A100000123345678000000A3 /* vocab.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = vocab.txt; sourceTree = "<group>"; };
 		BC89CE812F500E5400327A8E /* SavedParagraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedParagraph.swift; sourceTree = "<group>"; };
 		BC89CE832F500E7400327A8E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
-		BC89CE852F500ED500327A8E /* LIBRARY_FEATURE_README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LIBRARY_FEATURE_README.md; sourceTree = "<group>"; };
 		BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFeatureTests.swift; sourceTree = "<group>"; };
-		BC89CE892F500FBB00327A8E /* BUILD_FIX_SUMMARY.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = BUILD_FIX_SUMMARY.md; sourceTree = "<group>"; };
-		BC89CE8B2F500FE900327A8E /* BUILD_VERIFICATION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = BUILD_VERIFICATION.md; sourceTree = "<group>"; };
-		BC89CE8D2F5011CD00327A8E /* CRASH_FIX_GUIDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CRASH_FIX_GUIDE.md; sourceTree = "<group>"; };
+		BC89CE8F2F51427C00327A8E /* InsightApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = InsightApp.entitlements; sourceTree = "<group>"; };
 		BCC86A162F1688BE00DD1EEB /* embeddings.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = embeddings.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -101,6 +94,7 @@
 		A10000012334567800000002 = {
 			isa = PBXGroup;
 			children = (
+				BC89CE8F2F51427C00327A8E /* InsightApp.entitlements */,
 				A10000012334567800000003 /* Sources */,
 				A10000012334567800000050 /* Tests */,
 				A10000012334567800000004 /* Products */,
@@ -135,8 +129,6 @@
 				A10000012334567800000009 /* Views */,
 				A1000001233456780000000F1 /* Extensions */,
 				A1000001233456780000000F2 /* Resources */,
-				BC89CE852F500ED500327A8E /* LIBRARY_FEATURE_README.md */,
-				BC89CE8D2F5011CD00327A8E /* CRASH_FIX_GUIDE.md */,
 			);
 			path = InsightApp;
 			sourceTree = "<group>";
@@ -181,8 +173,6 @@
 				BC89CE812F500E5400327A8E /* SavedParagraph.swift */,
 				BC89CE832F500E7400327A8E /* LibraryView.swift */,
 				BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */,
-				BC89CE892F500FBB00327A8E /* BUILD_FIX_SUMMARY.md */,
-				BC89CE8B2F500FE900327A8E /* BUILD_VERIFICATION.md */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -302,11 +292,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000012334567800000029 /* Assets.xcassets in Resources */,
-				BC89CE8A2F500FBB00327A8E /* BUILD_FIX_SUMMARY.md in Resources */,
-				BC89CE862F500ED500327A8E /* LIBRARY_FEATURE_README.md in Resources */,
 				A100000123345678000000B3 /* vocab.txt in Resources */,
-				BC89CE8C2F500FE900327A8E /* BUILD_VERIFICATION.md in Resources */,
-				BC89CE8E2F5011CD00327A8E /* CRASH_FIX_GUIDE.md in Resources */,
 				BCC86A172F1688BE00DD1EEB /* embeddings.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -487,7 +473,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = InsightApp.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -523,7 +509,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = "";
+				CODE_SIGN_ENTITLEMENTS = InsightApp.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
