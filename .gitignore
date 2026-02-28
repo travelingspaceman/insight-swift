@@ -3,7 +3,6 @@
 /data/
 InsightApp/.build/
 InsightApp/Tools/EmbeddingGenerator/.build/
-InsightApp/Sources/InsightApp/Resources/vocab.txt
 *.pyc
 firebase-debug.log
 .aider*
