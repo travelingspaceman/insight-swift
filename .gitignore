@@ -1,10 +1,8 @@
 .DS_Store
 # corpus_indexed/
-data/
+/data/
 InsightApp/.build/
 InsightApp/Tools/EmbeddingGenerator/.build/
-InsightApp/Sources/InsightApp/Resources/MiniLM.mlpackage/Data/com.apple.CoreML/weights/weight.bin
-InsightApp/Sources/InsightApp/Resources/MiniLM.mlpackage/Data/com.apple.CoreML/model.mlmodel
 InsightApp/Sources/InsightApp/Resources/vocab.txt
 *.pyc
 firebase-debug.log
