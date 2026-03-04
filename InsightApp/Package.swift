@@ -22,7 +22,9 @@ let package = Package(
             dependencies: [],
             path: "Sources/InsightApp",
             resources: [
-                .process("Resources")
+                .process("Resources/MiniLM.mlpackage"),
+                .copy("Resources/vocab.txt"),
+                .copy("Resources/embeddings.json"),
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v6)
