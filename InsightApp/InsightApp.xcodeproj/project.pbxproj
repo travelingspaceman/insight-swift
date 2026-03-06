@@ -27,10 +27,16 @@
 		A100000123345678000000B1 /* BertTokenizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000123345678000000A1 /* BertTokenizer.swift */; };
 		A100000123345678000000B2 /* MiniLM.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = A100000123345678000000A2 /* MiniLM.mlpackage */; };
 		A100000123345678000000B3 /* vocab.txt in Resources */ = {isa = PBXBuildFile; fileRef = A100000123345678000000A3 /* vocab.txt */; };
+		BC5B4E4C2F5B2757001CF2A0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BC5B4E4B2F5B2757001CF2A0 /* Assets.xcassets */; };
 		BC89CE822F500E5400327A8E /* SavedParagraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE812F500E5400327A8E /* SavedParagraph.swift */; };
 		BC89CE842F500E7400327A8E /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE832F500E7400327A8E /* LibraryView.swift */; };
 		BC89CE882F500FA800327A8E /* LibraryFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */; };
 		BCC86A172F1688BE00DD1EEB /* embeddings.json in Resources */ = {isa = PBXBuildFile; fileRef = BCC86A162F1688BE00DD1EEB /* embeddings.json */; };
+		BCE7FBBE2F58C68B006F4AB9 /* Assets.xcassetsContents.json in Resources */ = {isa = PBXBuildFile; fileRef = BCE7FBBD2F58C68B006F4AB9 /* Assets.xcassetsContents.json */; };
+		BCE7FBC02F58C68F006F4AB9 /* Assets.xcassetsAppIcon.appiconsetContents.json in Resources */ = {isa = PBXBuildFile; fileRef = BCE7FBBF2F58C68F006F4AB9 /* Assets.xcassetsAppIcon.appiconsetContents.json */; };
+		BCE7FBC22F58C7C3006F4AB9 /* APP_ICON_FIX_INSTRUCTIONS.md in Resources */ = {isa = PBXBuildFile; fileRef = BCE7FBC12F58C7C3006F4AB9 /* APP_ICON_FIX_INSTRUCTIONS.md */; };
+		BCE7FBC42F58C7D3006F4AB9 /* fix_app_icon.sh in Resources */ = {isa = PBXBuildFile; fileRef = BCE7FBC32F58C7D3006F4AB9 /* fix_app_icon.sh */; };
+		BCE7FBC62F58C7D8006F4AB9 /* QUICK_FIX.md in Resources */ = {isa = PBXBuildFile; fileRef = BCE7FBC52F58C7D8006F4AB9 /* QUICK_FIX.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,11 +72,17 @@
 		A100000123345678000000A1 /* BertTokenizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BertTokenizer.swift; sourceTree = "<group>"; };
 		A100000123345678000000A2 /* MiniLM.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = MiniLM.mlpackage; sourceTree = "<group>"; };
 		A100000123345678000000A3 /* vocab.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = vocab.txt; sourceTree = "<group>"; };
+		BC5B4E4B2F5B2757001CF2A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BC89CE812F500E5400327A8E /* SavedParagraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedParagraph.swift; sourceTree = "<group>"; };
 		BC89CE832F500E7400327A8E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFeatureTests.swift; sourceTree = "<group>"; };
 		BC89CE8F2F51427C00327A8E /* InsightApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = InsightApp.entitlements; sourceTree = "<group>"; };
 		BCC86A162F1688BE00DD1EEB /* embeddings.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = embeddings.json; sourceTree = "<group>"; };
+		BCE7FBBD2F58C68B006F4AB9 /* Assets.xcassetsContents.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Assets.xcassetsContents.json; sourceTree = "<group>"; };
+		BCE7FBBF2F58C68F006F4AB9 /* Assets.xcassetsAppIcon.appiconsetContents.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Assets.xcassetsAppIcon.appiconsetContents.json; sourceTree = "<group>"; };
+		BCE7FBC12F58C7C3006F4AB9 /* APP_ICON_FIX_INSTRUCTIONS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = APP_ICON_FIX_INSTRUCTIONS.md; sourceTree = "<group>"; };
+		BCE7FBC32F58C7D3006F4AB9 /* fix_app_icon.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = fix_app_icon.sh; sourceTree = "<group>"; };
+		BCE7FBC52F58C7D8006F4AB9 /* QUICK_FIX.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = QUICK_FIX.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +106,7 @@
 		A10000012334567800000002 = {
 			isa = PBXGroup;
 			children = (
+				BC5B4E4B2F5B2757001CF2A0 /* Assets.xcassets */,
 				BC89CE8F2F51427C00327A8E /* InsightApp.entitlements */,
 				A10000012334567800000003 /* Sources */,
 				A10000012334567800000050 /* Tests */,
@@ -192,6 +205,11 @@
 				A100000123345678000000A2 /* MiniLM.mlpackage */,
 				A100000123345678000000A3 /* vocab.txt */,
 				A10000012334567800000019 /* Assets.xcassets */,
+				BCE7FBBD2F58C68B006F4AB9 /* Assets.xcassetsContents.json */,
+				BCE7FBBF2F58C68F006F4AB9 /* Assets.xcassetsAppIcon.appiconsetContents.json */,
+				BCE7FBC12F58C7C3006F4AB9 /* APP_ICON_FIX_INSTRUCTIONS.md */,
+				BCE7FBC32F58C7D3006F4AB9 /* fix_app_icon.sh */,
+				BCE7FBC52F58C7D8006F4AB9 /* QUICK_FIX.md */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -292,7 +310,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000012334567800000029 /* Assets.xcassets in Resources */,
+				BCE7FBC42F58C7D3006F4AB9 /* fix_app_icon.sh in Resources */,
+				BCE7FBBE2F58C68B006F4AB9 /* Assets.xcassetsContents.json in Resources */,
+				BCE7FBC22F58C7C3006F4AB9 /* APP_ICON_FIX_INSTRUCTIONS.md in Resources */,
+				BCE7FBC02F58C68F006F4AB9 /* Assets.xcassetsAppIcon.appiconsetContents.json in Resources */,
 				A100000123345678000000B3 /* vocab.txt in Resources */,
+				BCE7FBC62F58C7D8006F4AB9 /* QUICK_FIX.md in Resources */,
+				BC5B4E4C2F5B2757001CF2A0 /* Assets.xcassets in Resources */,
 				BCC86A172F1688BE00DD1EEB /* embeddings.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
