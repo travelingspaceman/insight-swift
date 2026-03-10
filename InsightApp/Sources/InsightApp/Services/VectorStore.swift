@@ -14,7 +14,8 @@ public final class VectorStore: Sendable {
             "InsightVectors",
             schema: schema,
             isStoredInMemoryOnly: false,
-            groupContainer: .none
+            groupContainer: .none,
+            cloudKitDatabase: .none
         )
         self.modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
         self.modelContext = ModelContext(modelContainer)

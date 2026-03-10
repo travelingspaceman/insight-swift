@@ -5,23 +5,22 @@ import SwiftData
 @Model
 public final class SavedParagraph {
     /// Unique identifier (matches the paragraph's documentId)
-    @Attribute(.unique)
-    public var documentId: String
-    
+    public var documentId: String = ""
+
     /// The full text content of the paragraph
-    public var text: String
-    
+    public var text: String = ""
+
     /// The source filename
-    public var sourceFile: String
-    
+    public var sourceFile: String = ""
+
     /// The original paragraph number in the document
-    public var paragraphId: Int
-    
+    public var paragraphId: Int = 0
+
     /// The author category
-    public var authorRaw: String
-    
+    public var authorRaw: String = ""
+
     /// When this paragraph was saved
-    public var savedDate: Date
+    public var savedDate: Date = Date()
     
     /// Optional user notes about this paragraph
     public var notes: String?
