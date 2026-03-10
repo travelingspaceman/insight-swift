@@ -70,6 +70,8 @@
 		A100000123345678000000A2 /* MiniLM.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; path = MiniLM.mlpackage; sourceTree = "<group>"; };
 		A100000123345678000000A3 /* vocab.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = vocab.txt; sourceTree = "<group>"; };
 		BC5B4E4B2F5B2757001CF2A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BC5D97F12F606F2900A0E612 /* InsightAppRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = InsightAppRelease.entitlements; sourceTree = "<group>"; };
+		BC5D97F22F60705800A0E612 /* InsightApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "InsightApp-Info.plist"; sourceTree = "<group>"; };
 		BC89CE812F500E5400327A8E /* SavedParagraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedParagraph.swift; sourceTree = "<group>"; };
 		BC89CE832F500E7400327A8E /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		BC89CE872F500FA800327A8E /* LibraryFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFeatureTests.swift; sourceTree = "<group>"; };
@@ -100,6 +102,8 @@
 		A10000012334567800000002 = {
 			isa = PBXGroup;
 			children = (
+				BC5D97F22F60705800A0E612 /* InsightApp-Info.plist */,
+				BC5D97F12F606F2900A0E612 /* InsightAppRelease.entitlements */,
 				BC5B4E4B2F5B2757001CF2A0 /* Assets.xcassets */,
 				BC89CE8F2F51427C00327A8E /* InsightApp.entitlements */,
 				A10000012334567800000003 /* Sources */,
@@ -493,6 +497,7 @@
 				DEVELOPMENT_TEAM = 56HHCW24LC;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "InsightApp-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Insight;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -523,13 +528,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CODE_SIGN_ENTITLEMENTS = InsightApp.entitlements;
+				CODE_SIGN_ENTITLEMENTS = InsightAppRelease.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 56HHCW24LC;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "InsightApp-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Insight;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
