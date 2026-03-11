@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator
 
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, NavigableString, Tag
 
 
 # Map directory names to normalized author names
@@ -228,15 +228,41 @@ class SectionParser:
 
     def _clean_text(self, elem: Tag) -> str:
         """Clean and normalize paragraph text."""
-        # Get text, preserving some structure
-        text = elem.get_text(separator=" ", strip=True)
+        # Manually collect text nodes, skipping location anchor markers.
+        # Using get_text(separator=" ") would insert spaces at every inline
+        # element boundary, breaking words like "Ba<u>gh</u>dád" → "Ba gh dád"
+        # and including the paragraph number text from <a class="brl-location">.
+        parts = []
+        for node in elem.descendants:
+            if not isinstance(node, NavigableString):
+                continue
+            # Walk ancestors to detect elements whose text should be skipped
+            skip = False
+            for ancestor in node.parents:
+                if ancestor is elem:
+                    break
+                if not isinstance(ancestor, Tag):
+                    continue
+                classes = ancestor.get("class", [])
+                # Skip paragraph number anchors and location markers
+                if ancestor.name == "a" and (
+                    "brl-location" in classes
+                    or "brl-pnum" in classes
+                    or "sf" in classes
+                ):
+                    skip = True
+                    break
+                # Skip footnote superscripts (e.g. <sup class="brl-note brl-footnote">)
+                if ancestor.name == "sup" and "brl-note" in classes:
+                    skip = True
+                    break
+            if skip:
+                continue
+            parts.append(str(node))
 
+        text = "".join(parts)
         # Normalize whitespace
         text = re.sub(r"\s+", " ", text)
-
-        # Remove anchor markers (numbers at start)
-        text = re.sub(r"^\d+\.\s*", "", text)
-
         return text.strip()
 
 
