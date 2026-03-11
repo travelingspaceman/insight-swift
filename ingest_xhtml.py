@@ -17,7 +17,17 @@ from pathlib import Path
 from scraper.xhtml_parser import SectionParser, ParsedParagraph, ParsedWork
 
 # Minimum words per chunk (same as original ingest.py)
-MIN_WORDS = 100
+MIN_WORDS = 50
+
+# Boilerplate phrases that indicate website UI text, not content
+BOILERPLATE_PHRASES = [
+    "Please enter your search terms",
+    "Copyright and terms of use",
+]
+
+
+def is_boilerplate(text: str) -> bool:
+    return any(phrase in text for phrase in BOILERPLATE_PHRASES)
 
 # Default paths
 DEFAULT_INPUT_DIR = Path("data/sections")
@@ -79,9 +89,9 @@ def process_work(work: ParsedWork) -> list[dict]:
     Returns:
         List of paragraph dictionaries ready for JSON export
     """
-    # Sort paragraphs by section then order
+    # Sort paragraphs by section then order, filtering boilerplate
     sorted_paragraphs = sorted(
-        work.paragraphs,
+        (p for p in work.paragraphs if not is_boilerplate(p.text)),
         key=lambda p: (p.section_num, p.order)
     )
 
