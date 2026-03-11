@@ -166,11 +166,15 @@ public struct SettingsView: View {
 
                 // About section
                 Section("About") {
-                    LabeledContent("Version", value: "1.0.0")
+                    LabeledContent("Version", value: "1.1.0")
 
                     Link(destination: URL(string: "https://www.bahai.org/library")!) {
                         Label("Bahá'í Reference Library", systemImage: "safari")
                     }
+
+                    Text("All text is retrieved from the Bahá'í Reference Library © 2026 Bahá'í International Community")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             .scrollDismissesKeyboard(.interactively)
