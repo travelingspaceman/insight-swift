@@ -22,6 +22,20 @@ public struct SettingsView: View {
     public var body: some View {
         NavigationStack {
             Form {
+                // Disclaimer - first thing the user sees on the About tab
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("This app is an individual initiative and not authoritative. All attempts have been made to make the content in the app a faithful and accurate representation of authoritative texts, but errors could be present. The \"Read Online\" button will take you directly to the authoritative source.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+
+                        Text("This app uses artificial intelligence (AI) technologies to attempt to search the Bahá'í Writings by the meaning of a phrase ('embeddings', below). It is not intended to replace the individual's personal reflection and study of a subject.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+
                 // Embedding Sandbox
                 Section("Embedding Sandbox") {
                     VStack(alignment: .leading, spacing: 8) {
@@ -177,6 +191,10 @@ public struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            // Grouped style is the iOS default but not the macOS one; on macOS the
+            // default .columns style doesn't scroll, so content is unreachable in a
+            // short window. Setting it explicitly makes the form scroll on both.
+            .formStyle(.grouped)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Settings")
             .task {
