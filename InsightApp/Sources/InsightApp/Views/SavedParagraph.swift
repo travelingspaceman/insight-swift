@@ -30,7 +30,19 @@ public final class SavedParagraph {
     public var sectionNum: Int?
     public var anchorId: String?
     public var workTitle: String?
-    
+
+    /// True when this save's source paragraph no longer exists in the corpus.
+    ///
+    /// Set by `CorpusMigrator` when a saved `documentId` cannot be relinked --
+    /// usually because the passage was website chrome that is now filtered out.
+    /// Orphans are never deleted: this model is fully denormalised, so the text
+    /// and the user's notes are still intact and worth keeping. The flag just
+    /// lets the library mark them, instead of silently showing a paragraph whose
+    /// "Read Online" link may no longer resolve.
+    ///
+    /// Defaulted, which is what makes it a CloudKit-legal lightweight addition.
+    public var isOrphaned: Bool = false
+
     /// Computed property for author enum
     public var author: Author {
         get { Author(rawValue: authorRaw) ?? .other }

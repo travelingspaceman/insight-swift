@@ -13,7 +13,7 @@ public enum EmbeddingError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .modelNotFound:
-            return "MiniLM.mlmodelc not found in app bundle"
+            return "QueryEncoder.mlmodelc not found in app bundle"
         case .modelLoadFailed(let message):
             return "Failed to load embedding model: \(message)"
         case .tokenizationFailed(let message):
@@ -26,18 +26,37 @@ public enum EmbeddingError: Error, LocalizedError {
     }
 }
 
-/// Service for generating text embeddings using Core ML MiniLM model
-/// Runs entirely on-device for privacy and offline capability
+/// Generates query embeddings on-device with Core ML.
+///
+/// Only QUERIES are embedded here. Corpus vectors are precomputed by
+/// build_corpus.py and shipped in `corpus.paravec` / `corpus.sentvec`, which is
+/// why one forward pass per search is the entire on-device cost -- and why the
+/// model can afford to be bge-small (33M params, 12 layers) rather than the
+/// 6-layer MiniLM it replaces.
+///
+/// Three things must match the corpus build exactly or retrieval degrades with
+/// no error anywhere:
+///   - the model (asserted against `corpus_meta.model_name`)
+///   - the tokenizer vocabulary (`vocab.txt`, emitted by convert_to_coreml.py)
+///   - the query instruction prefix, applied to QUERIES ONLY
 public actor EmbeddingService {
     private var model: MLModel?
     private var tokenizer: BertTokenizer?
     private var isReady = false
 
-    /// Embedding dimension (paraphrase-MiniLM-L6-v2 uses 384)
+    /// Embedding dimension (bge-small-en-v1.5 uses 384)
     public static let embeddingDimension = 384
 
-    /// Max sequence length
-    public static let maxSequenceLength = 128
+    /// Fixed sequence length the Core ML graph was traced at.
+    ///
+    /// This is the QUERY budget, not the passage budget. Passages are embedded
+    /// offline at the model's full 512 tokens; a query or journal entry fits
+    /// comfortably in 192. The shorter query window is ordinary asymmetry, not
+    /// train/serve skew. Must equal `--seq-length` in convert_to_coreml.py.
+    public static let maxSequenceLength = 192
+
+    /// Core ML resource name. Produced by convert_to_coreml.py.
+    public static let modelResourceName = "QueryEncoder"
 
     /// Shared instance for convenience
     public static let shared = EmbeddingService()
@@ -55,7 +74,9 @@ public actor EmbeddingService {
         }
 
         // Load Core ML model
-        guard let modelURL = Bundle.main.url(forResource: "MiniLM", withExtension: "mlmodelc") else {
+        guard let modelURL = Bundle.main.url(
+            forResource: Self.modelResourceName, withExtension: "mlmodelc"
+        ) else {
             throw EmbeddingError.modelNotFound
         }
 
@@ -146,9 +167,23 @@ public actor EmbeddingService {
         return embeddings
     }
 
-    /// Generate an embedding for a query (same as regular embedding for this model)
-    public func generateQueryEmbedding(for query: String) throws -> [Float] {
-        try generateEmbedding(for: query)
+    /// Generate an embedding for a search query.
+    ///
+    /// - Parameters:
+    ///   - query: the user's raw query text.
+    ///   - instructionPrefix: the model's query instruction, read from
+    ///     `corpus_meta.query_prefix`. Empty for models that do not use one.
+    ///
+    /// The prefix is asymmetric by design: bge-small is trained with
+    /// "Represent this sentence for searching relevant passages: " on queries and
+    /// nothing on passages, so applying it to both sides degrades retrieval.
+    /// `generateEmbedding(for:)` is the passage path and deliberately takes no
+    /// prefix; `EmbeddingServiceTests` asserts the two differ.
+    public func generateQueryEmbedding(
+        for query: String,
+        instructionPrefix: String = ""
+    ) throws -> [Float] {
+        try generateEmbedding(for: instructionPrefix + query)
     }
 }
 

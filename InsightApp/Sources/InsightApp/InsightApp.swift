@@ -4,8 +4,8 @@ import SwiftData
 /// Main entry point for the Insight app
 @main
 public struct InsightApp: App {
-    @State private var vectorStore: VectorStore?
     @State private var searchEngine: SemanticSearchEngine?
+    @State private var savedIndex: SavedIndex?
     @State private var initError: Error?
     @State private var loadingStatus: String = "Initializing..."
     
@@ -34,8 +34,11 @@ public struct InsightApp: App {
     public var body: some Scene {
         WindowGroup {
             Group {
-                if let searchEngine {
+                if let searchEngine, let savedIndex {
                     MainTabView(searchEngine: searchEngine)
+                        // Shared saved-id set, so result rows answer "am I
+                        // saved?" without querying per row.
+                        .environment(savedIndex)
                 } else if let error = initError {
                     ErrorView(error: error) {
                         Task {
@@ -55,30 +58,33 @@ public struct InsightApp: App {
 
     @MainActor
     private func initialize() async {
-        do {
-            loadingStatus = "Opening database..."
-            let store = try VectorStore()
+        // There is no longer an import step. The corpus ships prebuilt as
+        // corpus.sqlite3 + corpus.paravec + corpus.sentvec and is opened
+        // read-only and memory-mapped, so launch no longer parses a 69 MB JSON
+        // file and writes ~100 MB into Application Support before the user can
+        // search.
+        loadingStatus = "Loading search engine..."
+        let engine = SemanticSearchEngine()
+        await engine.prepare()
 
-            // Import from bundle if database is empty
-            let count = try store.count()
-            if count == 0 {
-                loadingStatus = "Importing writings database..."
-                do {
-                    let imported = try await store.importFromBundle()
-                    print("Imported \(imported) vectors from bundle")
-                } catch ImportError.fileNotFound {
-                    // No bundled data - that's okay, database is just empty
-                    print("No bundled embeddings.json found, starting with empty database")
-                }
-            }
-
-            loadingStatus = "Loading search engine..."
-            let engine = SemanticSearchEngine(vectorStore: store)
-            self.vectorStore = store
-            self.searchEngine = engine
-        } catch {
+        if let error = engine.error {
             self.initError = error
+            return
         }
+
+        // Relink saved paragraphs if the corpus changed, and reclaim the legacy
+        // vector store. Runs before the UI appears so the library never renders
+        // mid-migration.
+        if let index = engine.index {
+            loadingStatus = "Updating your library..."
+            let report = await CorpusMigrator.runIfNeeded(
+                container: modelContainer, index: index
+            )
+            print("📚 \(report.summary)")
+        }
+
+        self.savedIndex = SavedIndex(container: modelContainer)
+        self.searchEngine = engine
     }
     
     /// Creates a model container with CloudKit sync, falling back to local-only if unavailable

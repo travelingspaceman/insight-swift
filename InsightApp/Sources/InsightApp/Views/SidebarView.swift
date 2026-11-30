@@ -80,15 +80,7 @@ struct SidebarView: View {
 
 #Preview {
     NavigationStack {
-        SidebarView(viewModel: SearchViewModel(searchEngine: PreviewSearchEngine.shared))
+        SidebarView(viewModel: SearchViewModel(searchEngine: SemanticSearchEngine()))
     }
 }
 
-// Preview helper
-private enum PreviewSearchEngine {
-    @MainActor
-    static var shared: SemanticSearchEngine {
-        let vectorStore = try! VectorStore()
-        return SemanticSearchEngine(vectorStore: vectorStore)
-    }
-}

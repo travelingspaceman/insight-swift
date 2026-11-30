@@ -96,8 +96,9 @@ public final class BertTokenizer: Sendable {
     private func tokenize(_ text: String) -> [String] {
         var tokens: [String] = []
 
-        // Basic preprocessing: lowercase and split on whitespace/punctuation
-        let normalized = text.lowercased()
+        // Basic preprocessing: lowercase, strip accents, split on
+        // whitespace/punctuation.
+        let normalized = Self.stripAccents(text.lowercased())
         let words = splitOnWhitespaceAndPunctuation(normalized)
 
         for word in words {
@@ -106,6 +107,42 @@ public final class BertTokenizer: Sendable {
         }
 
         return tokens
+    }
+
+    /// Strip accents, matching HuggingFace `BasicTokenizer._run_strip_accents`.
+    ///
+    /// This is required for correctness, not cosmetics. `bert-base-uncased`-family
+    /// tokenizers (including bge-small's) have `do_lower_case=True` with
+    /// `strip_accents` unset, which in HuggingFace means accents ARE stripped. So
+    /// the corpus was embedded from accent-stripped tokens:
+    ///
+    ///     "Bahá'u'lláh" -> ["baha", "'", "u", "'", "ll", "##ah"]
+    ///     "Baha'u'llah" -> ["baha", "'", "u", "'", "ll", "##ah"]   (identical)
+    ///     "Ḥusayn"      -> ["hu", "##say", "##n"]
+    ///
+    /// Without this step a query typed with diacritics tokenises differently from
+    /// the passages it should match, and the resulting vector lands in a slightly
+    /// wrong place -- a silent quality loss with no error anywhere. This corpus is
+    /// dense with transliterated Persian and Arabic, so it is the common case
+    /// rather than an edge case.
+    ///
+    /// HuggingFace's rule is: NFD normalise, then drop every character of Unicode
+    /// category `Mn` (nonspacing mark). `generalCategory == .nonspacingMark` is
+    /// exactly that category, so this matches character-for-character rather than
+    /// approximately.
+    ///
+    /// Note this is deliberately NOT `TextNormalizer.fold`. The fold additionally
+    /// deletes apostrophes and hyphens, which is right for the FTS index and wrong
+    /// here: HuggingFace keeps them as separate tokens, as the example above shows.
+    /// Two normalisations with two different jobs.
+    static func stripAccents(_ text: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        scalars.reserveCapacity(text.unicodeScalars.count)
+        for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars
+        where scalar.properties.generalCategory != .nonspacingMark {
+            scalars.append(scalar)
+        }
+        return String(scalars)
     }
 
     /// Split text on whitespace and punctuation, keeping punctuation as separate tokens

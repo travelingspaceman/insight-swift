@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Settings and statistics view
 public struct SettingsView: View {
-    @State private var stats: VectorStoreStats?
+    @State private var stats: CorpusStats?
     @AppStorage("resultFontSize") private var fontSize: Double = 17.0
 
     // Embedding sandbox state
@@ -120,20 +120,34 @@ public struct SettingsView: View {
                         HStack {
                             Text("Total Paragraphs")
                             Spacer()
-                            Text("\(stats.totalVectors)")
+                            Text("\(stats.paragraphCount)")
                                 .foregroundStyle(.secondary)
                                 .monospacedDigit()
                         }
 
-                        ForEach(Author.allCases.filter { stats.vectorsByAuthor[$0, default: 0] > 0 }) { author in
+                        // Sentence vectors are the arm that fixes retrieval for
+                        // content late in a long passage, so the count is worth
+                        // surfacing rather than hiding.
+                        HStack {
+                            Text("Indexed Sentences")
+                            Spacer()
+                            Text("\(stats.sentenceCount)")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+
+                        ForEach(Author.allCases.filter { stats.paragraphsByAuthor[$0, default: 0] > 0 }) { author in
                             HStack {
                                 Text(author.displayName)
                                 Spacer()
-                                Text("\(stats.vectorsByAuthor[author, default: 0])")
+                                Text("\(stats.paragraphsByAuthor[author, default: 0])")
                                     .foregroundStyle(.secondary)
                                     .monospacedDigit()
                             }
                         }
+
+                        LabeledContent("Corpus", value: stats.corpusVersion)
+                        LabeledContent("Model", value: stats.modelName)
                     } else {
                         HStack {
                             Text("Loading statistics...")
@@ -207,7 +221,7 @@ public struct SettingsView: View {
     @MainActor
     private func loadStats() async {
         do {
-            stats = try searchEngine.stats()
+            stats = try await searchEngine.stats()
         } catch {
             // Stats loading failed silently
         }
@@ -248,14 +262,5 @@ private struct SimilarityResult {
 }
 
 #Preview {
-    SettingsView(searchEngine: PreviewSearchEngine.shared)
-}
-
-// Preview helper
-private enum PreviewSearchEngine {
-    @MainActor
-    static var shared: SemanticSearchEngine {
-        let vectorStore = try! VectorStore()
-        return SemanticSearchEngine(vectorStore: vectorStore)
-    }
+    SettingsView(searchEngine: SemanticSearchEngine())
 }
