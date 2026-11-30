@@ -174,6 +174,22 @@ public final class BertTokenizer: Sendable {
         return words
     }
 
+    /// Longest word WordPiece will attempt, matching HuggingFace's
+    /// `WordpieceTokenizer(max_input_chars_per_word=100)`.
+    ///
+    /// Load-bearing for more than parity. The loop below is quadratic in the
+    /// word length and allocates a fresh `String` per candidate substring, so
+    /// cost grows as the cube of the input *bytes*. Queries are user text and
+    /// `.journal` mode invites pasting a whole entry, so a single long run
+    /// without whitespace -- a URL, a base64 blob, a CJK passage, or a leaned-on
+    /// key -- reaches this with no bound. At a few thousand characters that is
+    /// already seconds of work per keystroke on the search path.
+    ///
+    /// HuggingFace emits a single [UNK] for anything longer, so clamping here
+    /// is what the corpus was embedded against as well as what keeps search
+    /// responsive.
+    private static let maxCharactersPerWord = 100
+
     /// Apply WordPiece tokenization to a single word
     private func wordPieceTokenize(_ word: String) -> [String] {
         guard !word.isEmpty else { return [] }
@@ -181,6 +197,10 @@ public final class BertTokenizer: Sendable {
         // Check if entire word is in vocab
         if vocab[word] != nil {
             return [word]
+        }
+
+        guard word.count <= Self.maxCharactersPerWord else {
+            return [unkToken]
         }
 
         var tokens: [String] = []
