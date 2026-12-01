@@ -1,2 +1,4 @@
-InsightApp/Sources/InsightApp/Resources/MiniLM.mlpackage/Data/** filter=lfs diff=lfs merge=lfs -text
-InsightApp/Sources/InsightApp/Resources/embeddings.json filter=lfs diff=lfs merge=lfs -text
+InsightApp/Sources/InsightApp/Resources/QueryEncoder.mlpackage/Data/** filter=lfs diff=lfs merge=lfs -text
+InsightApp/Sources/InsightApp/Resources/corpus.sqlite3 filter=lfs diff=lfs merge=lfs -text
+InsightApp/Sources/InsightApp/Resources/corpus.paravec filter=lfs diff=lfs merge=lfs -text
+InsightApp/Sources/InsightApp/Resources/corpus.sentvec filter=lfs diff=lfs merge=lfs -text

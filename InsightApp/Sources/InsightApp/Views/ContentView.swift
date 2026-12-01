@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftUI
 import SwiftData
 
 #if os(iOS)
@@ -81,7 +80,32 @@ public struct ContentView: View {
 
     private var searchInputArea: some View {
         VStack(spacing: 12) {
-            TextField("Enter your search...", text: $viewModel.searchText, axis: .vertical)
+            // The mode picker. `SearchMode` has existed since the port but no
+            // view referenced it and both branches behaved identically, so the
+            // distinction was unreachable. It now selects the retrieval fusion
+            // weights, so it changes results.
+            Picker("Search mode", selection: $viewModel.searchMode) {
+                ForEach(SearchMode.allCases) { mode in
+                    Label(mode.rawValue, systemImage: mode.icon).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: viewModel.searchMode) {
+                // Re-run with the new weights rather than making the user
+                // re-submit; the picker is only meaningful against a query.
+                if !viewModel.searchText.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                ).isEmpty {
+                    viewModel.searchDebounced()
+                }
+            }
+
+            Text(viewModel.searchMode.explanation)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            TextField(viewModel.searchMode.placeholder, text: $viewModel.searchText, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(3...6)
                 .submitLabel(.search)
@@ -146,10 +170,11 @@ public struct ContentView: View {
 struct SearchResultRow: View {
     let result: ParagraphResult
 
-    @Environment(\.modelContext) private var modelContext
+    /// Shared membership set. Replaces the per-row fetch-all this view used to
+    /// run in `.task`, which meant ten or more full table scans per search.
+    @Environment(SavedIndex.self) private var savedIndex
     @AppStorage("resultFontSize") private var fontSize: Double = 17.0
     @State private var isExpanded = false
-    @State private var isSaved = false
     @State private var showingNotes = false
     #if os(iOS)
     @State private var showSafari = false
@@ -161,7 +186,7 @@ struct SearchResultRow: View {
         VStack(alignment: .leading, spacing: 8) {
             // Main text content (tappable to expand/collapse)
             VStack(alignment: .leading, spacing: 8) {
-                Text(result.text)
+                Text(highlightedText)
                     .font(.system(size: fontSize))
                     .lineLimit(isExpanded ? nil : 4)
 
@@ -253,59 +278,41 @@ struct SearchResultRow: View {
         .padding(.vertical, 4)
         .sheet(isPresented: $showingNotes) {
             SaveParagraphWithNotesView(result: result) { notes in
-                saveParagraph(withNotes: notes)
+                savedIndex.save(result, notes: notes)
             }
         }
-        .task {
-            checkIfSaved()
-        }
+    }
+
+    private var isSaved: Bool { savedIndex.isSaved(result.id) }
+
+    /// The paragraph text with the matching sentence emphasised.
+    ///
+    /// The sentence arm knows which sentence earned the hit, so pointing at it
+    /// saves the reader scanning a 200-word passage for the relevant line. The
+    /// range is UTF-16, matching `AttributedString`'s indexing and the offsets
+    /// stored in the corpus.
+    ///
+    /// Falls back to plain text when the result came only from the paragraph or
+    /// lexical arm, or if the range does not fit -- `highlightedSentence`
+    /// re-checks bounds rather than trusting a possibly stale offset.
+    private var highlightedText: AttributedString {
+        var attributed = AttributedString(result.text)
+        guard let sentence = result.highlightedSentence,
+              let range = attributed.range(of: sentence)
+        else { return attributed }
+        attributed[range].inlinePresentationIntent = .emphasized
+        attributed[range].foregroundColor = .primary
+        return attributed
     }
     
     // MARK: - Actions
     
-    private func checkIfSaved() {
-        let resultId = result.id
-        // Fetch all saved paragraphs and filter manually to avoid predicate issues
-        let descriptor = FetchDescriptor<SavedParagraph>()
-        
-        if let allSaved = try? modelContext.fetch(descriptor) {
-            isSaved = allSaved.contains(where: { $0.documentId == resultId })
-        } else {
-            isSaved = false
-        }
-    }
-    
     private func toggleSaved() {
         if isSaved {
-            unsaveParagraph()
+            withAnimation { savedIndex.remove(documentId: result.id) }
         } else {
-            // Show notes sheet before saving
+            // Collect notes before saving.
             showingNotes = true
-        }
-    }
-    
-    private func saveParagraph(withNotes notes: String?) {
-        let savedParagraph = SavedParagraph(from: result, notes: notes)
-        modelContext.insert(savedParagraph)
-        try? modelContext.save()
-
-        withAnimation {
-            isSaved = true
-        }
-    }
-    
-    private func unsaveParagraph() {
-        let resultId = result.id
-        // Fetch all saved paragraphs and filter manually to avoid predicate issues
-        let descriptor = FetchDescriptor<SavedParagraph>()
-        
-        if let allSaved = try? modelContext.fetch(descriptor),
-           let saved = allSaved.first(where: { $0.documentId == resultId }) {
-            modelContext.delete(saved)
-            
-            withAnimation {
-                isSaved = false
-            }
         }
     }
 }
@@ -362,16 +369,8 @@ struct SaveParagraphWithNotesView: View {
 
 #Preview {
     ContentView(
-        searchEngine: PreviewSearchEngine.shared,
-        viewModel: SearchViewModel(searchEngine: PreviewSearchEngine.shared)
+        searchEngine: SemanticSearchEngine(),
+        viewModel: SearchViewModel(searchEngine: SemanticSearchEngine())
     )
 }
 
-// Preview helper
-private enum PreviewSearchEngine {
-    @MainActor
-    static var shared: SemanticSearchEngine {
-        let vectorStore = try! VectorStore()
-        return SemanticSearchEngine(vectorStore: vectorStore)
-    }
-}

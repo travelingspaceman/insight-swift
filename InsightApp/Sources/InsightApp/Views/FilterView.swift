@@ -91,14 +91,6 @@ public struct FilterView: View {
 }
 
 #Preview {
-    FilterView(viewModel: SearchViewModel(searchEngine: PreviewSearchEngine.shared))
+    FilterView(viewModel: SearchViewModel(searchEngine: SemanticSearchEngine()))
 }
 
-// Preview helper
-private enum PreviewSearchEngine {
-    @MainActor
-    static var shared: SemanticSearchEngine {
-        let vectorStore = try! VectorStore()
-        return SemanticSearchEngine(vectorStore: vectorStore)
-    }
-}

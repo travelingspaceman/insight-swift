@@ -179,6 +179,16 @@ struct SavedParagraphRow: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 
+                if paragraph.isOrphaned {
+                    // The source paragraph no longer exists in the corpus --
+                    // usually website chrome that is now filtered out. The text
+                    // and notes are intact (this model is denormalised), so the
+                    // save is kept and simply marked rather than deleted.
+                    Label("Source text changed", systemImage: "exclamationmark.triangle")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+
                 Text("¶\(paragraph.paragraphId)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)

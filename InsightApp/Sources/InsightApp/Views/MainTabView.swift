@@ -145,14 +145,8 @@ public struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView(searchEngine: PreviewSearchEngine.shared)
-}
-
-// Preview helper
-private enum PreviewSearchEngine {
-    @MainActor
-    static var shared: SemanticSearchEngine {
-        let vectorStore = try! VectorStore()
-        return SemanticSearchEngine(vectorStore: vectorStore)
-    }
+    // The engine now opens the bundled corpus itself, so the preview needs no
+    // store to inject. It will show the loading state unless the corpus
+    // resources resolve in the preview bundle.
+    MainTabView(searchEngine: SemanticSearchEngine())
 }

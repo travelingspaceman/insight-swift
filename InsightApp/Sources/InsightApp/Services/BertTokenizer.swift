@@ -96,8 +96,9 @@ public final class BertTokenizer: Sendable {
     private func tokenize(_ text: String) -> [String] {
         var tokens: [String] = []
 
-        // Basic preprocessing: lowercase and split on whitespace/punctuation
-        let normalized = text.lowercased()
+        // Basic preprocessing: lowercase, strip accents, split on
+        // whitespace/punctuation.
+        let normalized = Self.stripAccents(text.lowercased())
         let words = splitOnWhitespaceAndPunctuation(normalized)
 
         for word in words {
@@ -106,6 +107,42 @@ public final class BertTokenizer: Sendable {
         }
 
         return tokens
+    }
+
+    /// Strip accents, matching HuggingFace `BasicTokenizer._run_strip_accents`.
+    ///
+    /// This is required for correctness, not cosmetics. `bert-base-uncased`-family
+    /// tokenizers (including bge-small's) have `do_lower_case=True` with
+    /// `strip_accents` unset, which in HuggingFace means accents ARE stripped. So
+    /// the corpus was embedded from accent-stripped tokens:
+    ///
+    ///     "Bahá'u'lláh" -> ["baha", "'", "u", "'", "ll", "##ah"]
+    ///     "Baha'u'llah" -> ["baha", "'", "u", "'", "ll", "##ah"]   (identical)
+    ///     "Ḥusayn"      -> ["hu", "##say", "##n"]
+    ///
+    /// Without this step a query typed with diacritics tokenises differently from
+    /// the passages it should match, and the resulting vector lands in a slightly
+    /// wrong place -- a silent quality loss with no error anywhere. This corpus is
+    /// dense with transliterated Persian and Arabic, so it is the common case
+    /// rather than an edge case.
+    ///
+    /// HuggingFace's rule is: NFD normalise, then drop every character of Unicode
+    /// category `Mn` (nonspacing mark). `generalCategory == .nonspacingMark` is
+    /// exactly that category, so this matches character-for-character rather than
+    /// approximately.
+    ///
+    /// Note this is deliberately NOT `TextNormalizer.fold`. The fold additionally
+    /// deletes apostrophes and hyphens, which is right for the FTS index and wrong
+    /// here: HuggingFace keeps them as separate tokens, as the example above shows.
+    /// Two normalisations with two different jobs.
+    static func stripAccents(_ text: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        scalars.reserveCapacity(text.unicodeScalars.count)
+        for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars
+        where scalar.properties.generalCategory != .nonspacingMark {
+            scalars.append(scalar)
+        }
+        return String(scalars)
     }
 
     /// Split text on whitespace and punctuation, keeping punctuation as separate tokens
@@ -137,6 +174,22 @@ public final class BertTokenizer: Sendable {
         return words
     }
 
+    /// Longest word WordPiece will attempt, matching HuggingFace's
+    /// `WordpieceTokenizer(max_input_chars_per_word=100)`.
+    ///
+    /// Load-bearing for more than parity. The loop below is quadratic in the
+    /// word length and allocates a fresh `String` per candidate substring, so
+    /// cost grows as the cube of the input *bytes*. Queries are user text and
+    /// `.journal` mode invites pasting a whole entry, so a single long run
+    /// without whitespace -- a URL, a base64 blob, a CJK passage, or a leaned-on
+    /// key -- reaches this with no bound. At a few thousand characters that is
+    /// already seconds of work per keystroke on the search path.
+    ///
+    /// HuggingFace emits a single [UNK] for anything longer, so clamping here
+    /// is what the corpus was embedded against as well as what keeps search
+    /// responsive.
+    private static let maxCharactersPerWord = 100
+
     /// Apply WordPiece tokenization to a single word
     private func wordPieceTokenize(_ word: String) -> [String] {
         guard !word.isEmpty else { return [] }
@@ -144,6 +197,10 @@ public final class BertTokenizer: Sendable {
         // Check if entire word is in vocab
         if vocab[word] != nil {
             return [word]
+        }
+
+        guard word.count <= Self.maxCharactersPerWord else {
+            return [unkToken]
         }
 
         var tokens: [String] = []

@@ -41,6 +41,20 @@ SECTIONS = [
 ]
 
 
+#: Slugs are scraped out of page hrefs and then used verbatim as path segments
+#: under --output-dir, so they reach the filesystem. The href regex already
+#: excludes "/", but that still permits "..", which would place a download one
+#: level above the intended work directory. Nothing on bahai.org emits such a
+#: slug; the point is that the writer's safety should not depend on the
+#: remote page staying well-behaved.
+_SAFE_SLUG = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+
+
+def _is_safe_slug(slug: str) -> bool:
+    """True when `slug` is safe to use as a single filesystem path segment."""
+    return bool(_SAFE_SLUG.match(slug)) and ".." not in slug
+
+
 async def discover_texts_in_section(client: httpx.AsyncClient, section_path: str) -> list[dict]:
     """Discover all texts in a library section."""
     url = f"{BASE_URL}/library/{section_path}/"
@@ -62,6 +76,9 @@ async def discover_texts_in_section(client: httpx.AsyncClient, section_path: str
         match = pattern.search(href)
         if match:
             text_slug = match.group(1)
+            if not _is_safe_slug(text_slug):
+                print(f"    Skipping suspicious slug: {text_slug!r}")
+                continue
             text_path = f"{section_path}/{text_slug}"
             texts.append({"path": text_path, "slug": text_slug})
 
