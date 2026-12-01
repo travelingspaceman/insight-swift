@@ -194,7 +194,7 @@ public struct SettingsView: View {
 
                 // About section
                 Section("About") {
-                    LabeledContent("Version", value: "1.1.0")
+                    LabeledContent("Version", value: "1.2.0")
 
                     Link(destination: URL(string: "https://www.bahai.org/library")!) {
                         Label("Bahá'í Reference Library", systemImage: "safari")
