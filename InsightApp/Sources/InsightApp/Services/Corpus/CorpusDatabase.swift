@@ -86,6 +86,29 @@ final class CorpusDatabase {
 
     // MARK: - Statement helpers
 
+    /// Run `body` against a cached prepared statement, resetting it on the way
+    /// out.
+    ///
+    /// Resetting *after* use rather than before the next use is the whole point
+    /// of this helper. A statement left parked on `SQLITE_ROW` -- which every
+    /// single-row read here does, because it steps once and returns -- holds
+    /// SQLite's implicit read transaction open, and with it a shared `fcntl`
+    /// lock on corpus.sqlite3. iOS kills a process that is suspended while
+    /// holding a database lock (`0xdead10cc`), so "search, lock the phone"
+    /// terminated the app on the next unlock. Resetting here makes that
+    /// impossible to reintroduce by adding another query.
+    private func withStatement<T>(
+        _ sql: String,
+        _ body: (OpaquePointer) throws -> T
+    ) throws -> T {
+        let statement = try prepared(sql)
+        defer {
+            sqlite3_reset(statement)
+            sqlite3_clear_bindings(statement)
+        }
+        return try body(statement)
+    }
+
     private func prepared(_ sql: String) throws -> OpaquePointer {
         if let cached = statements[sql] {
             sqlite3_reset(cached)
@@ -121,14 +144,15 @@ final class CorpusDatabase {
     // MARK: - Metadata
 
     func metadata() throws -> [String: String] {
-        let statement = try prepared("SELECT key, value FROM corpus_meta")
-        var result: [String: String] = [:]
-        while sqlite3_step(statement) == SQLITE_ROW {
-            if let key = Self.column(statement, 0), let value = Self.column(statement, 1) {
-                result[key] = value
+        try withStatement("SELECT key, value FROM corpus_meta") { statement in
+            var result: [String: String] = [:]
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let key = Self.column(statement, 0), let value = Self.column(statement, 1) {
+                    result[key] = value
+                }
             }
+            return result
         }
-        return result
     }
 
     /// `is_apparatus` for every paragraph, indexed by vector row (`rowid - 1`).
@@ -139,13 +163,14 @@ final class CorpusDatabase {
     /// scriptural query.
     func apparatusMask(count: Int) throws -> [Bool] {
         var mask = [Bool](repeating: false, count: count)
-        let statement = try prepared(
+        try withStatement(
             "SELECT rowid, is_apparatus FROM paragraphs WHERE is_apparatus = 1"
-        )
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let row = Int(sqlite3_column_int64(statement, 0)) - 1
-            if row >= 0, row < count {
-                mask[row] = true
+        ) { statement in
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let row = Int(sqlite3_column_int64(statement, 0)) - 1
+                if row >= 0, row < count {
+                    mask[row] = true
+                }
             }
         }
         return mask
@@ -154,13 +179,14 @@ final class CorpusDatabase {
     /// `author_ord` for every paragraph, indexed by vector row.
     func authorOrdinals(count: Int) throws -> [Int32] {
         var ordinals = [Int32](repeating: 0, count: count)
-        let statement = try prepared(
+        try withStatement(
             "SELECT rowid, author_ord FROM paragraphs ORDER BY rowid"
-        )
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let row = Int(sqlite3_column_int64(statement, 0)) - 1
-            if row >= 0, row < count {
-                ordinals[row] = sqlite3_column_int(statement, 1)
+        ) { statement in
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let row = Int(sqlite3_column_int64(statement, 0)) - 1
+                if row >= 0, row < count {
+                    ordinals[row] = sqlite3_column_int(statement, 1)
+                }
             }
         }
         return ordinals
@@ -174,31 +200,33 @@ final class CorpusDatabase {
     /// it would keep working until someone reordered the enum, and then silently
     /// filter for the wrong author.
     func authorOrdinalMap() throws -> [String: Int32] {
-        let statement = try prepared(
+        try withStatement(
             """
             SELECT DISTINCT w.author, p.author_ord FROM paragraphs p
             JOIN works w ON w.work_rowid = p.work_rowid
             """
-        )
-        var result: [String: Int32] = [:]
-        while sqlite3_step(statement) == SQLITE_ROW {
-            if let author = Self.column(statement, 0) {
-                result[author] = sqlite3_column_int(statement, 1)
+        ) { statement in
+            var result: [String: Int32] = [:]
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let author = Self.column(statement, 0) {
+                    result[author] = sqlite3_column_int(statement, 1)
+                }
             }
+            return result
         }
-        return result
     }
 
     /// Parent paragraph row for every sentence, indexed by sentence vector row.
     func sentenceParents(count: Int) throws -> [Int32] {
         var parents = [Int32](repeating: 0, count: count)
-        let statement = try prepared(
+        try withStatement(
             "SELECT rowid, paragraph_rowid FROM sentences ORDER BY rowid"
-        )
-        while sqlite3_step(statement) == SQLITE_ROW {
-            let row = Int(sqlite3_column_int64(statement, 0)) - 1
-            if row >= 0, row < count {
-                parents[row] = Int32(sqlite3_column_int64(statement, 1) - 1)
+        ) { statement in
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let row = Int(sqlite3_column_int64(statement, 0)) - 1
+                if row >= 0, row < count {
+                    parents[row] = Int32(sqlite3_column_int64(statement, 1) - 1)
+                }
             }
         }
         return parents
@@ -207,41 +235,54 @@ final class CorpusDatabase {
     // MARK: - Hydration
 
     func paragraph(rowid: Int) throws -> ParagraphRow? {
-        let statement = try prepared(
+        try withStatement(
             """
             SELECT p.rowid, p.document_id, p.text, w.work_id, w.work_path,
                    w.work_title, w.author, p.section_num, p.anchor_id, p.order_start
             FROM paragraphs p JOIN works w ON w.work_rowid = p.work_rowid
             WHERE p.rowid = ?1
             """
-        )
-        sqlite3_bind_int64(statement, 1, Int64(rowid))
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
-        return ParagraphRow(
+        ) { statement in
+            sqlite3_bind_int64(statement, 1, Int64(rowid))
+            guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+            // Every column is copied into Swift storage before this closure
+            // returns, so the reset that follows cannot invalidate the row.
+            return Self.paragraphRow(from: statement)
+        }
+    }
+
+    /// Read a hydrated paragraph out of a statement positioned on a row.
+    ///
+    /// Shared by the rowid and document-id lookups, which select the same ten
+    /// columns in the same order -- the kind of duplication that quietly rots
+    /// when only one copy gets a new column.
+    private static func paragraphRow(from statement: OpaquePointer) -> ParagraphRow {
+        ParagraphRow(
             rowid: Int(sqlite3_column_int64(statement, 0)),
-            documentId: Self.column(statement, 1) ?? "",
-            text: Self.column(statement, 2) ?? "",
-            workId: Self.column(statement, 3) ?? "",
-            workPath: Self.column(statement, 4) ?? "",
-            workTitle: Self.column(statement, 5) ?? "",
-            author: Self.column(statement, 6) ?? "Other",
+            documentId: column(statement, 1) ?? "",
+            text: column(statement, 2) ?? "",
+            workId: column(statement, 3) ?? "",
+            workPath: column(statement, 4) ?? "",
+            workTitle: column(statement, 5) ?? "",
+            author: column(statement, 6) ?? "Other",
             sectionNum: Int(sqlite3_column_int64(statement, 7)),
-            anchorId: Self.column(statement, 8),
+            anchorId: column(statement, 8),
             orderStart: Int(sqlite3_column_int64(statement, 9))
         )
     }
 
     /// UTF-16 offset and length of one sentence within its parent's text.
     func sentenceRange(sentenceRowid: Int) throws -> (start: Int, length: Int)? {
-        let statement = try prepared(
+        try withStatement(
             "SELECT utf16_start, utf16_len FROM sentences WHERE rowid = ?1"
-        )
-        sqlite3_bind_int64(statement, 1, Int64(sentenceRowid))
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
-        return (
-            start: Int(sqlite3_column_int64(statement, 0)),
-            length: Int(sqlite3_column_int64(statement, 1))
-        )
+        ) { statement in
+            sqlite3_bind_int64(statement, 1, Int64(sentenceRowid))
+            guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+            return (
+                start: Int(sqlite3_column_int64(statement, 0)),
+                length: Int(sqlite3_column_int64(statement, 1))
+            )
+        }
     }
 
     // MARK: - Lexical arm
@@ -268,7 +309,7 @@ final class CorpusDatabase {
             authorClause = ""
         }
 
-        let statement = try prepared(
+        return try withStatement(
             """
             SELECT f.rowid FROM paragraphs_fts f
             JOIN paragraphs p ON p.rowid = f.rowid
@@ -276,21 +317,22 @@ final class CorpusDatabase {
             ORDER BY bm25(paragraphs_fts) ASC
             LIMIT ?2
             """
-        )
-        bind(statement, 1, matchExpression)
-        sqlite3_bind_int64(statement, 2, Int64(limit))
-        if let authorOrdinals {
-            for (offset, ordinal) in authorOrdinals.enumerated() {
-                sqlite3_bind_int(statement, Int32(3 + offset), ordinal)
+        ) { statement in
+            bind(statement, 1, matchExpression)
+            sqlite3_bind_int64(statement, 2, Int64(limit))
+            if let authorOrdinals {
+                for (offset, ordinal) in authorOrdinals.enumerated() {
+                    sqlite3_bind_int(statement, Int32(3 + offset), ordinal)
+                }
             }
-        }
 
-        var rows: [Int] = []
-        rows.reserveCapacity(limit)
-        while sqlite3_step(statement) == SQLITE_ROW {
-            rows.append(Int(sqlite3_column_int64(statement, 0)) - 1)
+            var rows: [Int] = []
+            rows.reserveCapacity(limit)
+            while sqlite3_step(statement) == SQLITE_ROW {
+                rows.append(Int(sqlite3_column_int64(statement, 0)) - 1)
+            }
+            return rows
         }
-        return rows
     }
 
     /// Paragraphs containing the query as an exact phrase.
@@ -304,57 +346,50 @@ final class CorpusDatabase {
     /// over it would be wrong.
     func phraseMatches(phraseExpression: String, limit: Int) -> Set<Int> {
         guard !phraseExpression.isEmpty else { return [] }
-        guard let statement = try? prepared(
+        let rows = try? withStatement(
             """
             SELECT rowid FROM paragraphs_fts WHERE paragraphs_fts MATCH ?1
             ORDER BY bm25(paragraphs_fts) ASC LIMIT ?2
             """
-        ) else { return [] }
-        bind(statement, 1, phraseExpression)
-        sqlite3_bind_int64(statement, 2, Int64(limit))
+        ) { statement -> Set<Int> in
+            bind(statement, 1, phraseExpression)
+            sqlite3_bind_int64(statement, 2, Int64(limit))
 
-        var rows: Set<Int> = []
-        while sqlite3_step(statement) == SQLITE_ROW {
-            rows.insert(Int(sqlite3_column_int64(statement, 0)) - 1)
+            var rows: Set<Int> = []
+            while sqlite3_step(statement) == SQLITE_ROW {
+                rows.insert(Int(sqlite3_column_int64(statement, 0)) - 1)
+            }
+            return rows
         }
-        return rows
+        return rows ?? []
     }
 
     // MARK: - Migration
 
     func migratedDocumentId(from oldId: String) throws -> MigrationLookup {
-        let statement = try prepared(
+        try withStatement(
             "SELECT new_document_id FROM id_migration WHERE old_document_id = ?1"
-        )
-        bind(statement, 1, oldId)
-        guard sqlite3_step(statement) == SQLITE_ROW else { return .notFound }
-        guard let newId = Self.column(statement, 0) else { return .dropped }
-        return .mapped(newId)
+        ) { statement in
+            bind(statement, 1, oldId)
+            guard sqlite3_step(statement) == SQLITE_ROW else { return .notFound }
+            guard let newId = Self.column(statement, 0) else { return .dropped }
+            return .mapped(newId)
+        }
     }
 
     func paragraph(documentId: String) throws -> ParagraphRow? {
-        let statement = try prepared(
+        try withStatement(
             """
             SELECT p.rowid, p.document_id, p.text, w.work_id, w.work_path,
                    w.work_title, w.author, p.section_num, p.anchor_id, p.order_start
             FROM paragraphs p JOIN works w ON w.work_rowid = p.work_rowid
             WHERE p.document_id = ?1
             """
-        )
-        bind(statement, 1, documentId)
-        guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
-        return ParagraphRow(
-            rowid: Int(sqlite3_column_int64(statement, 0)),
-            documentId: Self.column(statement, 1) ?? "",
-            text: Self.column(statement, 2) ?? "",
-            workId: Self.column(statement, 3) ?? "",
-            workPath: Self.column(statement, 4) ?? "",
-            workTitle: Self.column(statement, 5) ?? "",
-            author: Self.column(statement, 6) ?? "Other",
-            sectionNum: Int(sqlite3_column_int64(statement, 7)),
-            anchorId: Self.column(statement, 8),
-            orderStart: Int(sqlite3_column_int64(statement, 9))
-        )
+        ) { statement in
+            bind(statement, 1, documentId)
+            guard sqlite3_step(statement) == SQLITE_ROW else { return nil }
+            return Self.paragraphRow(from: statement)
+        }
     }
 
     // MARK: - Stats
@@ -362,25 +397,27 @@ final class CorpusDatabase {
     func count(table: String) throws -> Int {
         // Table name is interpolated, not bound: SQLite cannot parameterise an
         // identifier. Callers are internal and pass literals only.
-        let statement = try prepared("SELECT COUNT(*) FROM \(table)")
-        guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
-        return Int(sqlite3_column_int64(statement, 0))
+        try withStatement("SELECT COUNT(*) FROM \(table)") { statement in
+            guard sqlite3_step(statement) == SQLITE_ROW else { return 0 }
+            return Int(sqlite3_column_int64(statement, 0))
+        }
     }
 
     func countByAuthor() throws -> [String: Int] {
-        let statement = try prepared(
+        try withStatement(
             """
             SELECT w.author, COUNT(*) FROM paragraphs p
             JOIN works w ON w.work_rowid = p.work_rowid
             GROUP BY w.author
             """
-        )
-        var result: [String: Int] = [:]
-        while sqlite3_step(statement) == SQLITE_ROW {
-            if let author = Self.column(statement, 0) {
-                result[author] = Int(sqlite3_column_int64(statement, 1))
+        ) { statement in
+            var result: [String: Int] = [:]
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let author = Self.column(statement, 0) {
+                    result[author] = Int(sqlite3_column_int64(statement, 1))
+                }
             }
+            return result
         }
-        return result
     }
 }

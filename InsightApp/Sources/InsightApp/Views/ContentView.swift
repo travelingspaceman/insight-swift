@@ -285,23 +285,37 @@ struct SearchResultRow: View {
 
     private var isSaved: Bool { savedIndex.isSaved(result.id) }
 
-    /// The paragraph text with the matching sentence emphasised.
+    /// The paragraph text with the matching sentence highlighted.
     ///
     /// The sentence arm knows which sentence earned the hit, so pointing at it
-    /// saves the reader scanning a 200-word passage for the relevant line. The
-    /// range is UTF-16, matching `AttributedString`'s indexing and the offsets
-    /// stored in the corpus.
+    /// saves the reader scanning a 200-word passage for the relevant line.
+    ///
+    /// Deliberately a background tint rather than italics: these texts are
+    /// quoted scripture, and italics read as formatting that belongs to the
+    /// source. Nothing the app adds should be mistakable for the original.
     ///
     /// Falls back to plain text when the result came only from the paragraph or
-    /// lexical arm, or if the range does not fit -- `highlightedSentence`
+    /// lexical arm, or if the range does not fit -- `highlightedStringRange`
     /// re-checks bounds rather than trusting a possibly stale offset.
     private var highlightedText: AttributedString {
         var attributed = AttributedString(result.text)
-        guard let sentence = result.highlightedSentence,
-              let range = attributed.range(of: sentence)
+        guard let range = result.highlightedStringRange else { return attributed }
+
+        // `highlightedStringRange` indexes `result.text`; translate it into the
+        // attributed string by character distance, which the two share.
+        let lower = result.text.distance(from: result.text.startIndex, to: range.lowerBound)
+        let upper = result.text.distance(from: result.text.startIndex, to: range.upperBound)
+        let characters = attributed.characters
+        guard let start = characters.index(
+                  characters.startIndex, offsetBy: lower, limitedBy: characters.endIndex
+              ),
+              let end = characters.index(
+                  characters.startIndex, offsetBy: upper, limitedBy: characters.endIndex
+              )
         else { return attributed }
-        attributed[range].inlinePresentationIntent = .emphasized
-        attributed[range].foregroundColor = .primary
+
+        attributed[start..<end].backgroundColor = Color.accentColor.opacity(0.18)
+        attributed[start..<end].foregroundColor = .primary
         return attributed
     }
     
