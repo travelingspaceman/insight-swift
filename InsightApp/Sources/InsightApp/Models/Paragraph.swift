@@ -68,15 +68,20 @@ public struct ParagraphResult: Identifiable, Sendable {
         self.highlightRange = highlightRange
     }
 
-    /// The matched sentence, or nil if there is no highlight or the range does
-    /// not fit the text.
+    /// `highlightRange` resolved against `text`, or nil if there is no highlight
+    /// or the range does not fit the text.
     ///
     /// Bounds are re-checked rather than trusted: a stale offset would otherwise
     /// trap at runtime, and the corpus and the app version can disagree.
-    public var highlightedSentence: String? {
+    ///
+    /// The UI styles this range directly instead of searching `text` for the
+    /// matched sentence -- a sentence that appears twice in a paragraph would
+    /// otherwise have its first copy styled rather than the one that matched.
+    public var highlightedStringRange: Range<String.Index>? {
         guard let highlightRange else { return nil }
         let utf16 = text.utf16
         guard highlightRange.lowerBound >= 0,
+              highlightRange.lowerBound <= highlightRange.upperBound,
               highlightRange.upperBound <= utf16.count,
               let start = String.Index(
                   utf16.index(utf16.startIndex, offsetBy: highlightRange.lowerBound),
@@ -87,7 +92,14 @@ public struct ParagraphResult: Identifiable, Sendable {
                   within: text
               )
         else { return nil }
-        return String(text[start..<end])
+        return start..<end
+    }
+
+    /// The matched sentence, or nil if there is no highlight or the range does
+    /// not fit the text.
+    public var highlightedSentence: String? {
+        guard let range = highlightedStringRange else { return nil }
+        return String(text[range])
     }
 
     /// URL to the specific paragraph on bahai.org
